@@ -238,7 +238,10 @@ export function writtenSummary({ scan, levels = null, state, returns = null, fre
   if (day?.session === session && typeof day.book_pct === 'number') {
     const approx = day.approximate || scan.book.approximate ? '≈ ' : '';
     const benchPart = bench && typeof day.bench_pct === 'number' ? `; ${bench} ${moveVerb(day.bench_pct)}` : '';
-    out.push({ kind: 'book', text: `At ${closeWords} the book ${moveVerb(day.book_pct, approx)} on the day${benchPart}.` });
+    // On a total-return day a holding that went ex is part of the figure: say whose dividend it counts.
+    const divs = Array.isArray(day.dividends) ? day.dividends : [];
+    const divPart = divs.length === 1 ? `, counting ${divs[0]}'s dividend` : divs.length > 1 ? `, counting the dividends of ${listWords(divs)}` : '';
+    out.push({ kind: 'book', text: `At ${closeWords} the book ${moveVerb(day.book_pct, approx)} on the day${divPart}${benchPart}.` });
   } else if (typeof scan.book.total_nok === 'number') {
     out.push({ kind: 'book', text: `At ${closeWords} the book stood at ${scan.book.approximate ? '≈ ' : ''}${wholeMoney(scan.book.total_nok)} ${currency}.` });
   }

@@ -1768,3 +1768,94 @@ table.grid.how-table td, table.grid.how-table th[scope="row"] { vertical-align: 
 /* The demo banner's link to How it works: the banner's own amber, underlined (an inline link in a sentence). */
 .demo-banner-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .demo-banner-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* --- Horizontal bar lists (demo v3, 2026-12-01; components/charts.js hbarList: dividend income, attribution) ------
+   One row per holding: the ticker, a bar, the figure, and a 12px note under them. The bar is decoration (the row's text
+   says everything). Income bars grow from the left in cyan (an amount, not a gain or loss); attribution bars grow from
+   a centre line, green right and red left, the move bars' signed-change colours. */
+.hbar-list { list-style: none; margin: 0 0 var(--space-2) 0; padding: 0; display: grid; gap: var(--space-2); }
+.hbar-row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto; grid-template-areas: "label track value" ". note note"; align-items: center; column-gap: var(--space-3); row-gap: 2px; }
+.hbar-label { grid-area: label; font: 600 15px/1.3 var(--font-mono); letter-spacing: 0.04em; color: var(--white); }
+.hbar-track { grid-area: track; position: relative; height: 10px; background: rgba(22, 50, 68, 0.45); border-radius: 1px; }
+.hbar-list.is-diverging .hbar-track::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-muted); }
+.hbar-bar { position: absolute; top: 0; bottom: 0; background: var(--cyan); border-radius: 1px; }
+.hbar-bar.up { background: var(--green); }
+.hbar-bar.down { background: var(--red); }
+.hbar-list:not(.is-diverging) .hbar-bar { background: var(--cyan); }
+.hbar-value { grid-area: value; font: 15px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); text-align: right; white-space: nowrap; }
+.hbar-value.up { color: var(--green); }
+.hbar-value.down { color: var(--red); }
+.hbar-note { grid-area: note; font: 12px/1.4 var(--font-mono); color: var(--text-muted); }
+.perf-stats.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 599px) {
+  .hbar-row { grid-template-areas: "label track value" "note note note"; }
+}
+/* Return attribution (demo v3): the line confirming the bars add up reads as a fact, in mono, above the caption. */
+.attribution-check { margin: 0 0 var(--space-2) 0; font: 13px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); }
+
+/* --- Risk (demo v3, 2026-12-01; pages/visuals.js riskPanel) ---------------------------------------------------------
+   Four tiles, two across on a phone and four from 900px: a 12px mono title, the book's figure at the 17px value floor
+   and the benchmark's at 15px, then a 12px line saying how it is worked out. White figures: a risk figure is not a
+   gain or a loss, so it takes no state colour. */
+.risk-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-2) 0; }
+@media (min-width: 900px) { .risk-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.risk-tile { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: 2px; min-width: 0; }
+.risk-title { margin: 0; font: 12px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.risk-pair { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: var(--space-2); row-gap: 2px; margin: 0; }
+.risk-pair dt { font: 12px/1.3 var(--font-mono); color: var(--text-muted); }
+.risk-pair dd { margin: 0; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.risk-book { font-size: 17px; font-weight: 600; color: var(--white); }
+.risk-bench { font-size: 15px; color: var(--text); }
+.risk-how { margin: var(--space-1) 0 0 0; font: 12px/1.45 var(--font-sans); color: var(--text-muted); }
+
+/* --- Trade markers (demo v3, 2026-12-01; charts.js lineChart `events`, eventList) -------------------------------------
+   A small triangle on the foot of the return chart for each trade: green pointing up for a buy or add, amber pointing
+   down for a trim or sell (the level colours of those actions). The label shows on hover, on a first tap, or while its
+   link under the chart has focus; a thin line runs up the chart at the open marker. The links under the chart are
+   the keyboard and screen-reader way in, with the same triangles. */
+.chart-event { position: absolute; bottom: 0; width: 24px; height: 22px; margin-left: -12px; display: flex; align-items: flex-end; justify-content: center; z-index: 2; text-decoration: none; }
+.chart-event-mark, .chart-events-mark { display: inline-block; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; }
+.is-buy .chart-event-mark, .is-buy .chart-events-mark { border-bottom: 10px solid var(--green); }
+.is-sell .chart-event-mark, .is-sell .chart-events-mark { border-top: 10px solid var(--amber); }
+.chart-event-mark { margin-bottom: 3px; filter: drop-shadow(0 0 2px var(--bg)); }
+.chart-event::before { content: ''; position: absolute; bottom: 0; left: 50%; width: 1px; height: 0; background: var(--text-muted); opacity: 0.6; pointer-events: none; }
+.chart-event-label { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); font: 12px/1 var(--font-mono); color: var(--white); background: var(--bg); border: 1px solid var(--line); padding: 4px 6px; border-radius: 2px; white-space: nowrap; pointer-events: none; visibility: hidden; }
+.chart-event.is-left .chart-event-label { left: auto; right: 0; transform: none; }
+.chart-event.is-right .chart-event-label { left: 0; transform: none; }
+.chart-event:hover .chart-event-label, .chart-event.is-open .chart-event-label { visibility: visible; }
+.chart-event:hover::before, .chart-event.is-open::before { height: var(--chart-event-line, 180px); }
+.chart-events-wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: var(--space-1) 0 var(--space-2) 0; }
+.chart-events-h { font: 12px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.chart-events { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.chart-events-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font: 13px/1.3 var(--font-mono); color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.chart-events-link:hover, .chart-events-link:focus-visible { color: var(--cyan); text-decoration-color: var(--cyan); }
+
+/* --- Allocation treemap (demo v3, 2026-12-01; components/treemap.js, pages/visuals.js allocationPanel) ---------------
+   Tiles sized by share, drawn at the panel's own pixel width (so text keeps its size), 2px of page between tiles. The
+   day's move is a diverging scale mixed from the signed-change colours into the page colour: --red on the left,
+   --green on the right, three steps each way at 0.5%, 1.5% and 3%, and a grey (--text-muted at 22%) for a flat day. The strongest step is a
+   50% mix, so --white text keeps at least 4.5:1 on every tile (tests/treemap.test.js measures it). Cash is hatched in
+   the muted text colour, the site's one "not a holding" texture. */
+.tm-map { overflow: hidden; }
+.tm-svg { display: block; max-width: none; }
+.tm-tile rect { stroke: var(--bg); stroke-width: 2px; cursor: pointer; }
+.tm-tile:focus { outline: none; }
+.tm-tile:focus-visible rect, .tm-tile.is-on rect { stroke: var(--cyan); stroke-width: 2px; }
+.tm-tile.flat rect, .tm-swatch.flat { fill: color-mix(in srgb, var(--text-muted) 22%, var(--bg)); background: color-mix(in srgb, var(--text-muted) 22%, var(--bg)); }
+.tm-tile.none rect, .tm-swatch.none { fill: var(--panel); background: var(--panel); }
+.tm-tile.up1 rect, .tm-swatch.up1 { fill: color-mix(in srgb, var(--green) 18%, var(--bg)); background: color-mix(in srgb, var(--green) 18%, var(--bg)); }
+.tm-tile.up2 rect, .tm-swatch.up2 { fill: color-mix(in srgb, var(--green) 32%, var(--bg)); background: color-mix(in srgb, var(--green) 32%, var(--bg)); }
+.tm-tile.up3 rect, .tm-swatch.up3 { fill: color-mix(in srgb, var(--green) 50%, var(--bg)); background: color-mix(in srgb, var(--green) 50%, var(--bg)); }
+.tm-tile.down1 rect, .tm-swatch.down1 { fill: color-mix(in srgb, var(--red) 18%, var(--bg)); background: color-mix(in srgb, var(--red) 18%, var(--bg)); }
+.tm-tile.down2 rect, .tm-swatch.down2 { fill: color-mix(in srgb, var(--red) 32%, var(--bg)); background: color-mix(in srgb, var(--red) 32%, var(--bg)); }
+.tm-tile.down3 rect, .tm-swatch.down3 { fill: color-mix(in srgb, var(--red) 50%, var(--bg)); background: color-mix(in srgb, var(--red) 50%, var(--bg)); }
+.tm-hatch-bg { fill: var(--bg); }
+.tm-hatch-line { stroke: var(--text-muted); stroke-width: 2px; opacity: 0.5; }
+.tm-swatch.is-cash { background: repeating-linear-gradient(45deg, var(--bg) 0 3px, var(--text-muted) 3px 4px); }
+.tm-name { font: 600 14px var(--font-mono); letter-spacing: 0.04em; fill: var(--white); pointer-events: none; }
+.tm-sub { font: 12px var(--font-mono); font-variant-numeric: tabular-nums; fill: var(--text); pointer-events: none; }
+.tm-readout { margin: var(--space-2) 0 var(--space-1) 0; min-height: 1.5em; font: 13px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); }
+.tm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); margin: 0 0 var(--space-2) 0; font: 12px/1.3 var(--font-mono); color: var(--text-muted); }
+.tm-legend-h { letter-spacing: 0.08em; text-transform: uppercase; margin-right: 2px; }
+.tm-key { display: inline-flex; align-items: center; gap: 4px; }
+.tm-swatch { display: inline-block; width: 16px; height: 12px; border-radius: 1px; }

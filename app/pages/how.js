@@ -28,7 +28,8 @@ export const RULES = Object.freeze([
 
 export const DEMO_VS_REAL = Object.freeze([
   ['Holdings', 'A model portfolio: six US companies, four funds and cash, about 12.5 million USD. The sizes, costs, trades and levels are made up.', 'The owner\'s own account: Norwegian and US shares and funds, in NOK.'],
-  ['Prices', 'Real daily closes from Yahoo Finance. Every close since the model book opened is rebuilt at each publish.', 'Real closes from several sources checked against each other; one result file is kept per close.'],
+  ['Prices', 'Real daily closes and dividends from Yahoo Finance. Every close since the model book opened is rebuilt at each publish.', 'Real closes from several sources checked against each other; one result file is kept per close.'],
+  ['Returns', 'Total return against VOO, dividends reinvested on the ex-date, worked out when the demo is built.', 'The book\'s value at each close; no benchmark line.'],
   ['Levels', 'Set from the first close of each quarter, so they stay in reach.', 'Written by hand, each with the reason behind it.'],
   ['Who can see it', 'Anyone: a public page on GitHub Pages.', 'Only the owner, behind a login.'],
   ['Left out of the demo', 'News headlines and the phone alert after each close.', 'Both: headlines on held names, and a close summary sent to a phone.'],

@@ -8,7 +8,7 @@ import { hasScan, quoteView, money, signed, shortDate, isMorning, levelScan, lev
 import { ageChecks, reviewDue, sortHousekeeping } from '../../lib/housekeeping.js';
 import { acct as acctName, ccy } from '../../lib/base-currency.js';
 import { visualsOn } from '../components/charts.js';
-import { bookChartPanel, drawdownPanel, levelTracksPanel, returnChartPanel } from './visuals.js';
+import { allocationPanel, attributionPanel, riskPanel, bookChartPanel, dividendIncomePanel, drawdownPanel, levelTracksPanel, returnChartPanel } from './visuals.js';
 import { bookBasisText, dayChangeExcludedText, unconfirmedPricesText } from '../../lib/values.js';
 import { alertCard } from '../components/alert-card.js';
 import { priceCell } from '../components/quote-price.js';
@@ -835,7 +835,7 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
   // Phone order is this order; at ≥ 900px the brief and holdings form the main column and the rest the right rail.
   // Experimental visuals (components/charts.js): more main-column panels, when they are switched on. The return and
   // drawdown panels come first; they draw only in a demo build, which alone has data/returns.json.
-  const visuals = visualsOn(data.config) ? [returnChartPanel(data), drawdownPanel(data), bookChartPanel(data), levelTracksPanel(data)].filter(Boolean) : [];
+  const visuals = visualsOn(data.config) ? [returnChartPanel(data), attributionPanel(data), riskPanel(data), drawdownPanel(data), dividendIncomePanel(data), allocationPanel(data), bookChartPanel(data), levelTracksPanel(data)].filter(Boolean) : [];
   // The written summary (demo v2) sits over the brief, behind the same switch.
   const summary = visualsOn(data.config) ? summaryPanel(data, ctx) : null;
   splitLayout(container, [

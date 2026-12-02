@@ -84,8 +84,12 @@ export function linePath(values, yOf) {
  *   (a drawdown's trough), placed at their slot and value; decoration, so the caption must say the same thing
  * @param {number|null} [args.fillTo]   the value the first line's soft fill reaches to; default the bottom of the box
  *   (a drawdown fills up to 0 instead)
+ * @param {{index: number, label: string, href: string, cls?: string}[]} [args.events]   markers along the foot of the
+ *   plot (demo v3: the model's trades). Each is a link with a label that shows on hover; on a touch screen the first tap
+ *   shows the label and a second opens the link. They sit inside the chart's one image, so they are hidden from screen
+ *   readers and the keyboard: the caller lists the same links outside the chart (see `eventList`).
  */
-export function lineChart({ labels, lines, marks = [], format, summary, height = 200, points = [], fillTo = null }) {
+export function lineChart({ labels, lines, marks = [], format, summary, height = 200, points = [], fillTo = null, events = [] }) {
   const n = labels.length;
   const all = [...lines.flatMap((l) => l.values), ...marks.map((m) => m.value)].filter(isNum);
   if (n < 2 || all.length === 0) return text('p', 'Not enough closes to draw yet.', { class: 'muted' });
@@ -113,7 +117,7 @@ export function lineChart({ labels, lines, marks = [], format, summary, height =
     plot.appendChild(svg('path', { d: linePath(l.values, yOf), class: `chart-line ${l.cls ?? ''}`, 'vector-effect': 'non-scaling-stroke' }));
   });
 
-  const box = el('div', { class: 'chart-box', attrs: { style: `height:${height}px` } }, [plot]);
+  const box = el('div', { class: 'chart-box', attrs: { style: `height:${height}px;--chart-event-line:${height}px` } }, [plot]);
   for (const t of ticks) box.appendChild(text('span', format(t), { class: 'chart-ytick', attrs: { style: `top:${pct(yOf(t))}` } }));
   for (const m of marks) box.appendChild(text('span', m.name, { class: `chart-marklabel ${m.cls ?? ''}`, attrs: { style: `top:${pct(yOf(m.value))}` } }));
   for (const pt of points) {
@@ -125,6 +129,25 @@ export function lineChart({ labels, lines, marks = [], format, summary, height =
     box.appendChild(el('span', { class: `chart-point ${pt.cls ?? ''}`, attrs: { style: `left:${pct(x)};top:${pct(y)}`, 'aria-hidden': 'true' } }));
     box.appendChild(text('span', pt.label, { class: `chart-pointlabel ${side} ${pt.cls ?? ''}`, attrs: { style: `left:${pct(x)};top:${pct(y)}`, 'aria-hidden': 'true' } }));
   }
+  let lastPointer = 'mouse';
+  const openOnly = (marker) => {
+    for (const m of box.querySelectorAll('.chart-event.is-open')) if (m !== marker) m.classList.remove('is-open');
+    if (marker) marker.classList.add('is-open');
+  };
+  events.forEach((ev, k) => {
+    if (!(ev.index >= 0 && ev.index < n)) return;
+    const x = xOf(ev.index);
+    const marker = el('a', {
+      class: `chart-event ${ev.cls ?? ''} ${x > 70 ? 'is-left' : x < 30 ? 'is-right' : ''}`.replace(/\s+/g, ' ').trim(),
+      attrs: { href: ev.href, tabindex: '-1', 'aria-hidden': 'true', style: `left:${pct(x)}`, 'data-event': String(k) },
+    }, [el('span', { class: 'chart-event-mark' }), text('span', ev.label, { class: 'chart-event-label' })]);
+    marker.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType || 'mouse'; e.stopPropagation(); });
+    marker.addEventListener('click', (e) => {
+      // A touch screen has no hover: the first tap shows what the marker is, a second opens the entry.
+      if (lastPointer === 'touch' && !marker.classList.contains('is-open')) { e.preventDefault(); openOnly(marker); }
+    });
+    box.appendChild(marker);
+  });
   const cursor = el('div', { class: 'chart-cursor', attrs: { hidden: '' } });
   box.appendChild(cursor);
   const dots = lines.map((l) => {
@@ -169,6 +192,29 @@ export function lineChart({ labels, lines, marks = [], format, summary, height =
 }
 
 /**
+ * The links behind a chart's event markers, as a list outside the chart (which is one image to a screen reader).
+ * Hovering or focusing a link shows its marker's label on the chart, so a keyboard user sees which marker it is.
+ * @param {HTMLElement} chart   what lineChart returned
+ * @param {{label: string, href: string, cls?: string}[]} events   the same list, in the same order
+ * @param {string} heading
+ */
+export function eventList(chart, events, heading) {
+  if (!events.length) return null;
+  const marker = (k) => chart.querySelector(`.chart-event[data-event="${k}"]`);
+  const show = (k, on) => {
+    for (const m of chart.querySelectorAll('.chart-event.is-open')) m.classList.remove('is-open');
+    if (on) marker(k)?.classList.add('is-open');
+  };
+  const list = el('ul', { class: 'chart-events', attrs: { 'aria-label': heading } });
+  events.forEach((ev, k) => {
+    const link = el('a', { class: `chart-events-link ${ev.cls ?? ''}`.trim(), attrs: { href: ev.href } }, [el('span', { class: 'chart-events-mark', attrs: { 'aria-hidden': 'true' } }), text('span', ev.label)]);
+    for (const [type, on] of [['mouseenter', true], ['focus', true], ['mouseleave', false], ['blur', false]]) link.addEventListener(type, () => show(k, on));
+    list.appendChild(el('li', {}, [link]));
+  });
+  return el('div', { class: 'chart-events-wrap' }, [text('span', heading, { class: 'chart-events-h' }), list]);
+}
+
+/**
  * A row of buttons that choose how many of the newest closes a chart shows. `onPick(count)` redraws.
  * @param {{label: string, count: number}[]} ranges
  */
@@ -180,6 +226,32 @@ export function rangePicker(ranges, picked, onPick) {
     group.appendChild(b);
   }
   return group;
+}
+
+/**
+ * A list of horizontal bars, one row per item, in the order given (demo v3: dividend income, return attribution).
+ * Each row is plain text a screen reader reads in full (name, figure, note); the bar itself is decoration.
+ * @param {{label: string, value: number, text: string, note?: string}[]} rows
+ * @param {{diverging?: boolean, label?: string}} [opts]   `diverging`: bars grow left (red) or right (green) from a
+ *   centre line, scaled to the largest size either way; otherwise they grow from the left edge, scaled to the largest
+ */
+export function hbarList(rows, { diverging = false, label = '' } = {}) {
+  const max = Math.max(0, ...rows.map((r) => (isNum(r.value) ? Math.abs(r.value) : 0))) || 1;
+  const list = el('ul', { class: `hbar-list${diverging ? ' is-diverging' : ''}`, attrs: label ? { 'aria-label': label } : {} });
+  for (const r of rows) {
+    const size = isNum(r.value) ? (Math.abs(r.value) / max) * (diverging ? 50 : 100) : 0;
+    const dir = !isNum(r.value) || r.value === 0 ? '' : r.value > 0 ? 'up' : 'down';
+    const style = diverging
+      ? (r.value >= 0 ? `left:50%;width:${size.toFixed(2)}%` : `left:${(50 - size).toFixed(2)}%;width:${size.toFixed(2)}%`)
+      : `left:0;width:${size.toFixed(2)}%`;
+    list.appendChild(el('li', { class: 'hbar-row' }, [
+      text('span', r.label, { class: 'hbar-label' }),
+      el('span', { class: 'hbar-track', attrs: { 'aria-hidden': 'true' } }, [el('span', { class: `hbar-bar ${dir}`, attrs: { style } })]),
+      text('span', r.text, { class: `hbar-value ${diverging ? dir : ''}`.trim() }),
+      r.note ? text('span', r.note, { class: 'hbar-note' }) : null,
+    ].filter(Boolean)));
+  }
+  return list;
 }
 
 /** Change of each value from the first number in `values`, in percent; null where either is missing. */

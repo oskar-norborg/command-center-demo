@@ -7,7 +7,8 @@
 import { el, text } from '../dom.js';
 import { money, shortDate } from '../data.js';
 import { ccy } from '../../lib/base-currency.js';
-import { changeFromFirst, levelTrack, lineChart, rangePicker } from '../components/charts.js';
+import { changeFromFirst, eventList, hbarList, levelTrack, lineChart, rangePicker } from '../components/charts.js';
+import { MOVE_STEPS, treemap } from '../components/treemap.js';
 
 const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 const signedPct = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}%`;
@@ -88,7 +89,8 @@ function usableReturns(r) {
 export function returnChartPanel({ returns }) {
   if (!usableReturns(returns)) return null;
   const bench = returns.benchmark.short;
-  const p = panel(`Return vs ${bench}`, 'time-weighted');
+  const total = returns.total_return === true;
+  const p = panel(`Return vs ${bench}`, total ? 'total return, time-weighted' : 'time-weighted');
   p.classList.add('perf-panel');
   const body = el('div', { class: 'visual-body' });
   const draw = (id) => {
@@ -103,12 +105,24 @@ export function returnChartPanel({ returns }) {
       stat(bench, signedPct2(range.bench_pct), signCls(range.bench_pct)),
       stat(`vs ${bench}`, isNum(range.excess_pp) ? `${range.excess_pp > 0 ? '+' : range.excess_pp < 0 ? '−' : ''}${Math.abs(range.excess_pp).toFixed(1)} pp` : '—', signCls(range.excess_pp)),
     ]));
-    const summary = `Time-weighted return from ${dayYear(from)} to ${dayYear(to)}: book ${signedPct2(range.book_pct)}, ${bench} ${signedPct2(range.bench_pct)}.`;
-    body.appendChild(lineChart({
+    const summary = `${total ? 'Total return, time-weighted, with dividends reinvested,' : 'Time-weighted return'} from ${dayYear(from)} to ${dayYear(to)}: book ${signedPct2(range.book_pct)}, ${bench} ${signedPct2(range.bench_pct)}.`;
+    // The model's trades in this range, as markers on the chart and as links under it (demo v3).
+    const words = { buy: 'Bought', add: 'Added to', trim: 'Trimmed', sell: 'Sold' };
+    const trades = (returns.trades ?? []).filter((t) => words[t.action] && returns.sessions.indexOf(t.session) >= range.start);
+    const events = trades.map((t) => ({
+      index: returns.sessions.indexOf(t.session) - range.start,
+      label: `${words[t.action]} ${t.ticker} · ${shortDate(t.session)}`,
+      href: `#/journal/${encodeURIComponent(t.id)}`,
+      cls: t.action === 'trim' || t.action === 'sell' ? 'is-sell' : 'is-buy',
+    }));
+    const chart = lineChart({
       labels: sessions.map(shortDate),
       lines: [{ name: 'Book', values: range.book, cls: 'is-a' }, { name: bench, values: range.bench, cls: 'is-b' }],
-      format: signedPct, summary, height: 210,
-    }));
+      format: signedPct, summary: `${summary}${trades.length ? ` ${trades.length} trade${trades.length === 1 ? '' : 's'} marked, listed under the chart.` : ''}`, height: 210, events,
+    });
+    body.appendChild(chart);
+    const list = eventList(chart, events, 'Trades in this range');
+    if (list) body.appendChild(list);
     const opening = range.start === 0 ? `Since the book opened on ${dayYear(from)}` : `From the ${dayYear(from)} close to the ${dayYear(to)} close`;
     const approx = (returns.approximate_sessions ?? []).filter((d) => d >= from).length;
     body.appendChild(text('p', `${opening}: the book ${signedPct2(range.book_pct)}, ${bench} ${signedPct2(range.bench_pct)}, ${ppWords(range.excess_pp, bench)}. `
@@ -149,8 +163,153 @@ export function drawdownPanel({ returns }) {
   const bd = dd.bench_deepest;
   body.appendChild(text('p', deep
     ? `The book's deepest fall from a peak since it opened: ${signedPct(deep.pct)}, from the ${dayYear(deep.peak_session)} close to the ${dayYear(deep.session)} close; ${recovered}.`
-      + `${bd ? ` ${bench}'s deepest: ${signedPct(bd.pct)} (${shortDate(bd.peak_session)} to ${dayYear(bd.session)}).` : ''} Measured on the time-weighted line, so money moved in or out is not a fall.`
+      + `${bd ? ` ${bench}'s deepest: ${signedPct(bd.pct)} (${shortDate(bd.peak_session)} to ${dayYear(bd.session)}).` : ''} Measured on the time-weighted ${returns.total_return ? 'total-return ' : ''}line, so money moved in or out is not a fall${returns.total_return ? ' and a dividend going ex is not one either' : ''}.`
     : `The book has not closed below a previous peak since it opened on ${dayYear(returns.inception)}.`, { class: 'muted chart-caption' }));
+  p.appendChild(body);
+  return p;
+}
+
+/** `+1.23 pp`, the way the attribution bars read. */
+const signedPp = (n) => (isNum(n) ? `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(2)} pp` : '—');
+
+/**
+ * Command view (demo v3): each holding's points of the book's return over the chosen range, largest first, with a line
+ * that confirms they add up to the book's return. Every figure is the build's (scripts/build-returns.js
+ * `contributions`). Null without them.
+ */
+export function attributionPanel({ returns }) {
+  if (!usableReturns(returns) || !returns.ranges.some((r) => Array.isArray(r.contributions) && r.contributions.length)) return null;
+  const p = panel('Return by holding', 'points of the book\'s return');
+  p.classList.add('perf-panel', 'attribution-panel');
+  const body = el('div', { class: 'visual-body' });
+  const draw = (id) => {
+    while (body.firstChild) body.removeChild(body.firstChild);
+    const range = returns.ranges.find((r) => r.id === id) ?? returns.ranges.at(-1);
+    const from = returns.sessions[range.start];
+    const to = returns.sessions.at(-1);
+    body.appendChild(rangePicker(returns.ranges.map((r) => ({ label: r.label, count: r.id })), range.id, draw));
+    const rows = (range.contributions ?? []).map((c) => ({ label: c.label, value: c.pp, text: signedPp(c.pp) }));
+    body.appendChild(hbarList(rows, { diverging: true, label: `Contribution to the book's return by holding, ${dayYear(from)} to ${dayYear(to)}` }));
+    const sum = range.contrib_sum_pp;
+    const gap = isNum(sum) && isNum(range.book_pct) ? Math.round(Math.abs(sum - range.book_pct) * 100) / 100 : null;
+    body.appendChild(text('p', `The bars add up to ${signedPp(sum)}; the book returned ${isNum(range.book_pct) ? `${range.book_pct > 0 ? '+' : range.book_pct < 0 ? '−' : ''}${Math.abs(range.book_pct).toFixed(2)}%` : '—'} over the range`
+      + `${gap ? ` (the ${gap.toFixed(2)} gap is rounding)` : ''}.`, { class: 'attribution-check' }));
+    body.appendChild(text('p', `${range.start === 0 ? `Since the book opened on ${dayYear(from)}` : `From the ${dayYear(from)} close to the ${dayYear(to)} close`}. `
+      + 'Each day, a holding\'s gain (dividends included) as a share of the whole book at the close before, compounded with the book\'s own growth, so the bars add up to its return. A holding counts only while held; cash earns nothing.', { class: 'muted chart-caption' }));
+  };
+  draw('all');
+  p.appendChild(body);
+  return p;
+}
+
+/**
+ * Command view (demo v3): four risk figures for the book and the benchmark side by side, over a range of at least
+ * 60 closes, each with a line saying how it is worked out. Every figure is the build's (scripts/build-returns.js
+ * `riskStats`). Null without them.
+ */
+export function riskPanel({ returns }) {
+  if (!usableReturns(returns) || !Array.isArray(returns.risk) || !returns.risk.length) return null;
+  const bench = returns.benchmark.short;
+  const p = panel('Risk', `book and ${bench}`);
+  p.classList.add('perf-panel', 'risk-panel');
+  const body = el('div', { class: 'visual-body' });
+  const pct = (n) => (isNum(n) ? `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}%` : '—');
+  const num = (n) => (isNum(n) ? `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(2)}` : '—');
+  const draw = (id) => {
+    while (body.firstChild) body.removeChild(body.firstChild);
+    const r = returns.risk.find((x) => x.id === id) ?? returns.risk.at(-1);
+    const from = returns.sessions[r.start];
+    const to = returns.sessions.at(-1);
+    body.appendChild(rangePicker(returns.risk.map((x) => ({ label: x.label, count: x.id })), r.id, draw));
+    const rate = returns.risk_free && isNum(r.rf_pct)
+      ? `The T-bill (${returns.risk_free.symbol}) averaged ${r.rf_pct.toFixed(1)}% a year over the range.`
+      : 'Not shown: the T-bill rate was not fetched for this build.';
+    const tiles = [
+      ['Volatility', 'volatility', pct, 'How far daily returns swing: their standard deviation × √252, for a year.'],
+      ['Sharpe ratio', 'sharpe', num, `Return above the T-bill for each unit of volatility: average daily excess × 252 ÷ (its standard deviation × √252). ${rate}`],
+      [`Beta vs ${bench}`, 'beta', num, `How much the book moves with ${bench}: covariance of daily returns ÷ ${bench}'s variance. 1 moves in step; ${bench} is 1 by definition.`],
+      ['Max drawdown', 'max_drawdown', pct, 'The deepest fall below a running peak within the range, close to close.'],
+    ];
+    body.appendChild(el('div', { class: 'risk-tiles' }, tiles.map(([title, key, fmt, how]) => el('div', { class: 'risk-tile' }, [
+      text('h3', title, { class: 'risk-title' }),
+      el('dl', { class: 'risk-pair' }, [
+        text('dt', 'Book'), text('dd', fmt(r.book?.[key]), { class: 'risk-book' }),
+        text('dt', bench), text('dd', fmt(r.bench?.[key]), { class: 'risk-bench' }),
+      ]),
+      text('p', how, { class: 'risk-how' }),
+    ]))));
+    const short = returns.ranges.filter((x) => !returns.risk.some((y) => y.id === x.id)).map((x) => x.label);
+    body.appendChild(text('p', `From ${r.days} daily total returns, the ${dayYear(from)} close to the ${dayYear(to)} close.`
+      + `${short.length ? ` ${listOf(short)} ${short.length === 1 ? 'is' : 'are'} too short for these figures (fewer than 60 closes).` : ''} Past figures from a model book; they predict nothing.`, { class: 'muted chart-caption' }));
+  };
+  draw('all');
+  p.appendChild(body);
+  return p;
+}
+
+const listOf = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+
+/**
+ * Command view (demo v3): the book at its newest close as a treemap, each holding sized by its share and coloured by
+ * its move on the day, cash its own tile. Every figure is the build's (scripts/build-returns.js `allocationOf`). Null
+ * without it.
+ */
+export function allocationPanel({ returns }) {
+  const a = returns?.allocation;
+  if (!a || !Array.isArray(a.items) || !a.items.length) return null;
+  const cur = ccy();
+  const p = panel('Allocation', `${shortDate(a.session)} close`);
+  p.classList.add('allocation-panel');
+  const tiles = [...a.items, ...(isNum(a.cash_pct) && a.cash_pct > 0 ? [{ key: 'cash', label: 'Cash', kind: 'cash', value: a.cash_value, weight_pct: a.cash_pct, day_pct: null }] : [])];
+  const up = a.items.filter((t) => isNum(t.day_pct) && t.day_pct >= 0.5).length;
+  const down = a.items.filter((t) => isNum(t.day_pct) && t.day_pct <= -0.5).length;
+  const summary = `The book at the ${dayYear(a.session)} close as tiles sized by share: ${a.items.slice(0, 3).map((t) => `${t.label} ${t.weight_pct.toFixed(1)}%`).join(', ')}, and ${a.items.length - 3} more; cash ${a.cash_pct.toFixed(1)}%. ${up} up and ${down} down by half a percent or more on the day.`;
+  const body = el('div', { class: 'visual-body' });
+  body.appendChild(treemap({ tiles, currency: cur, summary }));
+  body.appendChild(el('div', { class: 'tm-legend', attrs: { 'aria-hidden': 'true' } }, [
+    text('span', 'Day', { class: 'tm-legend-h' }),
+    ...MOVE_STEPS.map(([step, label]) => el('span', { class: 'tm-key' }, [el('i', { class: `tm-swatch ${step}` }), label ? text('span', label) : null].filter(Boolean))),
+    el('span', { class: 'tm-key' }, [el('i', { class: 'tm-swatch is-cash' }), text('span', 'cash')]),
+  ]));
+  body.appendChild(text('p', `Each tile is a holding's share of the book at the ${dayYear(a.session)} close; its colour is the price move on the day, green up and red down, darker past 0.5%, 1.5% and 3% (a fund against its previous close). `
+    + `Cash, ${a.cash_pct.toFixed(1)}%, is the hatched tile. A tile too small for a label still answers a tap or focus.`, { class: 'muted chart-caption' }));
+  p.appendChild(body);
+  return p;
+}
+
+/**
+ * Command view (demo v3): the dividends the model book earned over the 12 months to the newest close, by holding,
+ * largest first. Every figure is the build's (scripts/build-returns.js `buildIncome`): the units the book held at the
+ * close before each ex-date times the real dividend per share. Null without income data.
+ */
+export function dividendIncomePanel({ returns }) {
+  const inc = returns?.income;
+  if (!inc || !Array.isArray(inc.by_holding) || !isNum(inc.total)) return null;
+  const cur = ccy();
+  const wholeMoney = (n) => Math.round(n).toLocaleString('en-US');
+  const payments = inc.by_holding.reduce((sum, h) => sum + (h.payments?.length ?? 0), 0);
+  const window = inc.since_inception ? `since the book opened on ${dayYear(inc.from)}` : `in the 12 months to ${dayYear(inc.to)}`;
+  const p = panel('Dividend income', inc.since_inception ? 'since the book opened' : 'trailing 12 months');
+  p.classList.add('perf-panel', 'income-panel');
+  const body = el('div', { class: 'visual-body' });
+  body.appendChild(el('div', { class: 'perf-stats is-two' }, [
+    stat('Earned', `${wholeMoney(inc.total)} ${cur}`),
+    stat('Of the book', isNum(inc.yield_pct) ? `${inc.yield_pct.toFixed(1)}%` : '—'),
+  ]));
+  if (inc.by_holding.length) {
+    body.appendChild(hbarList(inc.by_holding.map((h) => ({
+      label: h.label,
+      value: h.amount,
+      text: `${wholeMoney(h.amount)} ${cur}`,
+      note: `${h.payments.length} payment${h.payments.length === 1 ? '' : 's'} · last ${h.payments.at(-1).per_share} ${cur} a share`,
+    })), { label: `Dividend income by holding, ${window}` }));
+  } else {
+    body.appendChild(text('p', `No holding went ex-dividend ${window}.`, { class: 'muted' }));
+  }
+  const none = Array.isArray(inc.none) && inc.none.length ? ` Paid nothing: ${inc.none.join(', ')}.` : '';
+  const share = isNum(inc.yield_pct) ? `, ${inc.yield_pct.toFixed(1)}% of the book's value at the ${shortDate(inc.to)} close` : '';
+  body.appendChild(text('p', `${wholeMoney(inc.total)} ${cur} in dividends ${window}${share}, from ${payments} payment${payments === 1 ? '' : 's'}. `
+    + `Each payment is the model's units at the close before the ex-date times the real dividend per share; before tax.${none}`, { class: 'muted chart-caption' }));
   p.appendChild(body);
   return p;
 }

@@ -9,7 +9,7 @@ levels are made up. The real one runs on my own portfolio and stays private.
 
 **[Open the live demo](https://oskar-norborg.github.io/command-center-demo/)** · last published with the closes of 1 Dec 2026
 
-![A walkthrough: the command view with its written summary, the return against VOO and the drawdown, a position page, the watchlist, the journal and How it works](screenshots/walkthrough.gif)
+![A walkthrough: the command view with its written summary, the total return against VOO with the trades marked, return by holding, risk figures, the drawdown, dividend income and the allocation treemap, then a position page, the watchlist, the journal and How it works](screenshots/walkthrough.gif)
 
 ## How it works
 
@@ -51,14 +51,38 @@ login. The demo's own [How it works](https://oskar-norborg.github.io/command-cen
   against what the price actually did 90 and 180 days later. Which levels are hit or near, and which positions are over their
   cap, is worked out from those prices by the same rules the private version uses. The levels themselves are model
   choices, re-set at the start of each quarter from that day's close.
-- The book's time-weighted return against VOO since it opened, and its drawdown from each peak, worked out from the
-  same closes when the demo is built, with a short written summary of each close over the brief.
+- The book's time-weighted total return against VOO since it opened (dividends reinvested on the ex-date, for both),
+  with each model trade marked on the chart and linked to its journal entry; how much each holding added to that
+  return; four risk figures beside VOO's; the drawdown from each peak; the dividends the book earned, by holding; and
+  a treemap of the book coloured by the day's moves. All of it is worked out from the same closes and the real
+  dividends when the demo is built, with a short written summary of each close over the brief.
 - Charts drawn from the same closes: the book over time against its largest fund, the distance from each price to
   its levels, and each position's price against its levels.
 
 Nothing in the demo is advice, and a model book's results say nothing about mine.
 
 ![The command view](screenshots/command.jpg)
+
+## What the numbers mean
+
+- **Total return.** How much the book grew, counting price changes and dividends, as if each dividend were put back
+  in on the day the shares went ex-dividend. It is time-weighted: each day is measured on what the book held at the
+  close before, so adding money or moving it between holdings never counts as a gain. VOO is measured the same way,
+  so the two lines compare like with like.
+- **Return by holding.** How many percentage points of the book's return each holding supplied over the chosen
+  period. A holding that is 30% of the book and rises 10% adds about 3 points. The bars add up to the book's own
+  return, and the panel shows the two side by side.
+- **Volatility.** How much the daily returns swing, scaled to a year (the standard deviation of daily returns times
+  the square root of 252 trading days). Lower means calmer, not better.
+- **Sharpe ratio.** The return earned above a 13-week US Treasury bill, divided by volatility: how much return each
+  unit of swing paid for. It describes the period shown and predicts nothing.
+- **Beta vs VOO.** How far the book has tended to move when VOO moves. 1 means in step; 0.8 means about 80% as far,
+  in the same direction.
+- **Max drawdown.** The deepest fall from a high point to a later low within the period, close to close: what someone
+  who bought at the worst moment would have sat through.
+
+Every figure is worked out when the demo is built, from the same real closes and dividends, and each panel says how
+in a line under it.
 
 ## How it stays current
 
@@ -68,7 +92,8 @@ the job has not run, the page shows an older date and says so, and the job repor
 sessions behind. The screenshots above are from one day and do not
 update.
 
-Prices are daily closes from Yahoo Finance. Fund values use the market close, and dividends are not counted. Earnings
+Prices are daily closes from Yahoo Finance, and dividends are the amounts per share Yahoo reports, dated by the
+ex-date. Fund values use the market close; returns count dividends as reinvested at the ex-date's close. Earnings
 dates, where shown, come from a calendar feed and are estimates.
 
 ## How it is built
