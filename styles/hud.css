@@ -1152,6 +1152,17 @@ main#app.layout-split > .layout-rail {
   main#app.layout-split > .layout-full {
     grid-column: 1 / -1;
   }
+
+  /* Demo (2026-12-02): Risk, Dividend income and Allocation sit in the right rail, last, under To-do. The inline `order`
+     splitLayout sets is the phone's reading order and would put them between Book and Coming up, so this wins over it. */
+  main#app.layout-split > .layout-rail > .rail-end {
+    order: 100 !important;
+  }
+
+  /* The rail is about 420px wide: Risk's four tiles go two by two, as on a phone. */
+  .layout-rail .risk-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* --- Top nav at phone width (layout pass 2026-09-22) -------------------------------------------------------------

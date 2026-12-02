@@ -3,7 +3,7 @@
 // action to consider. The card links to the dossier only when there is one: a
 // position, or a watchlist name; a book-level alert (cap, tech) links nowhere.
 import { el, text } from '../dom.js';
-import { shortDate } from '../data.js';
+import { groupDigits, shortDate } from '../data.js';
 
 const KIND_FRAME = { hit: 'Level hit', near: 'Level near' };
 
@@ -21,7 +21,7 @@ function dossierHref(alert, state) {
 export function alertCard(alert, { state } = {}) {
   const levelClass = alert.level_type ? ` level-${alert.level_type}` : '';
   const card = el('div', { class: `alert-card sev-${alert.severity}${levelClass}` });
-  card.appendChild(text('div', alert.title, { class: 'alert-title' }));
+  card.appendChild(text('div', groupDigits(alert.title), { class: 'alert-title' }));
 
   const chips = el('div', { class: 'alert-chips' });
   if (alert.level_type) chips.appendChild(text('span', alert.level_type, { class: `chip chip-type level-${alert.level_type}` }));
@@ -43,10 +43,10 @@ export function alertCard(alert, { state } = {}) {
   const detailNodes = [];
   if (alert.condition) {
     const frame = KIND_FRAME[alert.kind];
-    detailNodes.push(text('div', frame ? `${frame} — condition to check: ${alert.condition}` : `Rule: ${alert.condition}`, { class: 'alert-condition' }));
+    detailNodes.push(text('div', frame ? `${frame} — condition to check: ${groupDigits(alert.condition)}` : `Rule: ${groupDigits(alert.condition)}`, { class: 'alert-condition' }));
   }
-  if (alert.action) detailNodes.push(text('div', `Action to consider: ${alert.action}`, { class: 'alert-action' }));
-  if (alert.decision_needed) detailNodes.push(text('div', alert.decision_needed, { class: 'alert-decision' }));
+  if (alert.action) detailNodes.push(text('div', `Action to consider: ${groupDigits(alert.action)}`, { class: 'alert-action' }));
+  if (alert.decision_needed) detailNodes.push(text('div', groupDigits(alert.decision_needed), { class: 'alert-decision' }));
   if (detailNodes.length) {
     card.appendChild(el('details', { class: 'alert-detail' }, [
       el('summary', {}, [text('span', 'Condition & action')]),

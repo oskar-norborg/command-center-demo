@@ -77,13 +77,52 @@ export function quoteFor(scan, ticker) {
 }
 
 export function money(n) {
+  if (typeof n !== 'number') return '—';
+  // Demo display (SPEC.md §5.11): an amount of 1,000 or more is shown in whole units. A per-unit price never is (`unitMoney`).
+  if (demoDisplay && Math.abs(n) >= 1000) return Math.round(n).toLocaleString('en-US');
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+/** A price, NAV or cost per unit: thousands separators and up to two decimals, never rounded to whole units. */
+export function unitMoney(n) {
   return typeof n === 'number' ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—';
 }
 
+/** A signed amount (`+36,722`) in the same style as `money`; with a suffix (`%`) it is a plain signed number. */
 export function signed(n, suffix = '') {
   if (typeof n !== 'number') return '—';
   const sign = n > 0 ? '+' : '';
-  return `${sign}${n}${suffix}`;
+  return `${sign}${suffix === '' ? groupNumber(n) : n}${suffix}`;
+}
+
+// --- demo display (2026-12-02) -----------------------------------------------------------------------------
+// The demo build shows money with thousands separators everywhere, whole units from 1,000, and years on a date range
+// that crosses one. The private site has never done either, so both are off until main.js turns them on for a demo
+// (`config.demo`), once, before anything is drawn. Off, every function here behaves exactly as it always did.
+
+let demoDisplay = false;
+
+/** Turn the demo's display style on or off. Returns the setting. */
+export function setDemoDisplay(on) {
+  demoDisplay = on === true;
+  return demoDisplay;
+}
+
+/** A plain number with thousands separators; whole units from 1,000 in the demo style, else as written. */
+function groupNumber(n) {
+  if (!demoDisplay) return n;
+  if (Math.abs(n) >= 1000) return Math.round(n).toLocaleString('en-US');
+  return n;
+}
+
+/**
+ * Thousands separators on every run of four or more digits in a line of text a scan wrote (an alert's title: `COST
+ * 1077.06 IS 8.8% ABOVE TRIM 990`), decimals kept; a digit run touching a hyphen (an ISO date) or following a month
+ * name (`Dec 2026`) is left alone. Unchanged outside the demo.
+ */
+export function groupDigits(textLine) {
+  if (!demoDisplay || typeof textLine !== 'string') return textLine;
+  return textLine.replace(/(?<![\d.\-])(?<!\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? )(\d{4,})(?![\d\-])/g, (digits) => Number(digits).toLocaleString('en-US'));
 }
 
 /**
@@ -122,6 +161,16 @@ export function shortDate(iso) {
 }
 
 /**
+ * The date formatter for something that spans `first` to `last` (a chart's axis, a range's two ends): `shortDate`,
+ * plus the year (`1 Dec 2025`) when the two fall in different years, so `1 Dec → 1 Dec` is never ambiguous. Only in
+ * the demo's display style (`setDemoDisplay`); the private site's dates stay `1 Dec`.
+ */
+export function dateLabeller(first, last) {
+  const crosses = demoDisplay && /^\d{4}-/.test(first ?? '') && /^\d{4}-/.test(last ?? '') && first.slice(0, 4) !== last.slice(0, 4);
+  return (iso) => (crosses && shortDate(iso) ? `${shortDate(iso)} ${iso.slice(0, 4)}` : shortDate(iso));
+}
+
+/**
  * What to show for one ticker's quote (SPEC.md §4.4, §4.5, §5.1, Appendix B):
  *  - `price`: a validated price with its label and session date;
  *  - `range`: two sources disagreed, so the range and no single number;
@@ -152,10 +201,15 @@ export function quoteView(scan, ticker) {
   };
 }
 
+/** A price as the scan wrote it (`1077.06`); in the demo's style with thousands separators (`1,077.06`), decimals kept. */
+export function priceFigure(n) {
+  return demoDisplay && typeof n === 'number' && Math.abs(n) >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 6 }) : n;
+}
+
 /** `the price and its currency`, or `—`. */
 export function priceText(view) {
-  if (view.kind === 'price') return `${view.price} ${view.currency}`;
-  if (view.kind === 'range') return `${view.low}–${view.high} ${view.currency}`;
+  if (view.kind === 'price') return `${priceFigure(view.price)} ${view.currency}`;
+  if (view.kind === 'range') return `${priceFigure(view.low)}–${priceFigure(view.high)} ${view.currency}`;
   return '—';
 }
 

@@ -2,11 +2,11 @@
 // per-source status of each quote. Read-only: everything shown was recorded by
 // the scan (`run`, `quotes[].sources`, `fx`).
 import { el, text, clear, scrollWrap } from '../dom.js';
-import { hasScan, shortDate } from '../data.js';
+import { groupDigits, hasScan, priceFigure, shortDate } from '../data.js';
 import { ccy } from '../../lib/base-currency.js';
 
 function sourceLine(s) {
-  if (s.ok) return `${s.name}: ok${typeof s.price === 'number' ? ` ${s.price}` : ''}`;
+  if (s.ok) return `${s.name}: ok${typeof s.price === 'number' ? ` ${priceFigure(s.price)}` : ''}`;
   return `${s.name}: ${s.error ?? 'failed'}`;
 }
 
@@ -32,7 +32,7 @@ export function renderScan(container, { scan }) {
     // Written when the scan ran: its figures are that close's, and holdings may have changed since (#97). The command
     // view values them as they are now.
     briefing.appendChild(text('p', `As written at the ${shortDate(String(run.id).slice(0, 10))} close. Holdings and cash may have changed since; the command view shows them as they are now.`, { class: 'muted briefing-as-of' }));
-    briefing.appendChild(el('pre', { text: scan.briefing.text }));
+    briefing.appendChild(el('pre', { text: groupDigits(scan.briefing.text) }));
   } else {
     briefing.appendChild(text('p', 'no briefing in this scan.', { class: 'muted' }));
   }

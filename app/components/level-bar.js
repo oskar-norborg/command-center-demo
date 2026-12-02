@@ -20,6 +20,7 @@
 
 import { isEvaluable, levelTargets } from '../../lib/levels.js';
 import { el } from '../dom.js';
+import { priceFigure } from '../data.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -142,8 +143,8 @@ function stateMap(states) {
 /** What one level draws: point ticks, a zone band, or (unresolved) candidate ticks with a hatched band. */
 function shapesOf(level) {
   const { points, zone } = levelTargets(level);
-  const shapes = points.map((p) => ({ kind: 'tick', price: p.price, text: `${p.price} ${SHORT_TYPE[level.type] ?? level.type}` }));
-  if (zone) shapes.push({ kind: 'zone', low: zone.low, high: zone.high, text: `${zone.low}–${zone.high} ${SHORT_TYPE[level.type] ?? level.type}` });
+  const shapes = points.map((p) => ({ kind: 'tick', price: p.price, text: `${priceFigure(p.price)} ${SHORT_TYPE[level.type] ?? level.type}` }));
+  if (zone) shapes.push({ kind: 'zone', low: zone.low, high: zone.high, text: `${priceFigure(zone.low)}–${priceFigure(zone.high)} ${SHORT_TYPE[level.type] ?? level.type}` });
   if (level.status === 'unresolved' && points.length >= 2) {
     const prices = points.map((p) => p.price);
     shapes.push({ kind: 'hatch', low: Math.min(...prices), high: Math.max(...prices), text: '?' });
@@ -266,7 +267,7 @@ export function levelBar({ levels = [], gav = null, price = null, states } = {})
 
   if (isPrice(price)) {
     const pct = at(price);
-    root.appendChild(svgText(String(price), { class: 'level-price-label', x: pctAttr(pct), y: PRICE_LABEL_Y, 'text-anchor': anchorFor(pct) }));
+    root.appendChild(svgText(String(priceFigure(price)), { class: 'level-price-label', x: pctAttr(pct), y: PRICE_LABEL_Y, 'text-anchor': anchorFor(pct) }));
     root.appendChild(svgText('▼', { class: 'level-price', x: pctAttr(pct), y: CARET_Y, 'text-anchor': 'middle', 'data-price': price }));
   }
 

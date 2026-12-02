@@ -3,7 +3,7 @@
 // the order's size against the book and the cap, and the minimum courtage as a share of the order. Display only: it
 // keeps the chosen risk in this browser and nothing else, and it never says to trade.
 import { el, text } from '../dom.js';
-import { money } from '../data.js';
+import { money, unitMoney } from '../data.js';
 import { DEFAULT_RISK_PCT, RISK_CHOICES, defaultStop, fxFor, sizeTrade } from '../lib/sizing.js';
 
 const STORE_KEY = 'cc-risk-pct';
@@ -93,7 +93,7 @@ export function sizerPanel({ entry, price, state, scan, heldUnits = 0, account =
       out.appendChild(text('p', r.error, { class: 'amber' }));
       return;
     }
-    const conv = entry.currency === base ? '' : ` (${money(Math.round(r.riskPerShare * fx * 100) / 100)} ${base})`;
+    const conv = entry.currency === base ? '' : ` (${unitMoney(Math.round(r.riskPerShare * fx * 100) / 100)} ${base})`;
     out.appendChild(el('p', { class: 'sizer-shares' }, [text('strong', `${r.shares} shares`), text('span', ` — a stop-out at ${num(stopInput.value)} loses ${approx}${money(r.loss)} ${base}: ${r.riskPerShare} ${entry.currency} a share${conv}, ${r.stopPct}% under the entry.`)]));
     out.appendChild(text('p', `Order ${approx}${money(r.order)} ${base}, ${approx}${r.orderPct}% of the book (${approx}${money(book)} ${base}).${r.afterPct !== null ? ` Position after: ${approx}${r.afterPct}% of the book.` : ''}`));
     if (r.limitedByCap) out.appendChild(text('p', `Held to ${r.byCap} by the ${entry.caps.max_pct_of_book}% cap; the risk alone would allow ${r.byRisk}.`, { class: 'amber' }));

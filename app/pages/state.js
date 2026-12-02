@@ -4,7 +4,7 @@
 import { el, text, clear, row, scrollWrap } from '../dom.js';
 
 import { acct as acctName, ccy } from '../../lib/base-currency.js';
-import { money } from '../data.js';
+import { money, unitMoney } from '../data.js';
 
 // The same sentence as lib/housekeeping.js's MIN_COURTAGE_UNSET_SENTENCE (tests/housekeeping.test.js keeps them equal).
 const MIN_COURTAGE_UNSET_SENTENCE = 'Min courtage per account: not yet logged here precisely, add once known.';
@@ -12,7 +12,7 @@ const MIN_COURTAGE_UNSET_SENTENCE = 'Min courtage per account: not yet logged he
 function navText(nav) {
   if (!nav) return '—';
   if (nav.status === 'needs-entry') return 'needs entry';
-  return `${money(nav.nav)} (as of ${nav.as_of})`;
+  return `${unitMoney(nav.nav)} (as of ${nav.as_of})`;
 }
 
 /** A GAV is never shown without the date it was read from Nordnet (audit #18), as on the position dossier. */
@@ -41,7 +41,7 @@ function positionRow(position) {
     text('td', position.name),
     text('td', acctName(position.account)),
     text('td', String(position.units)),
-    text('td', gavText(money(position.gav), position.gav_as_of)),
+    text('td', gavText(unitMoney(position.gav), position.gav_as_of)),
     text('td', position.tax_note ?? '—'),
   ]);
 }

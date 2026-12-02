@@ -11,7 +11,7 @@ import { renderCommand, scanStatusLabel } from './pages/command.js';
 import { renderScan } from './pages/scan.js';
 import { freshnessPill } from './components/freshness-pill.js';
 import { freshnessOf, overduePill, staleBanner } from './components/scan-age.js';
-import { shortDate } from './data.js';
+import { setDemoDisplay, shortDate } from './data.js';
 import { renderPosition } from './pages/position.js';
 import { renderWatchlist, renderWatchlistDossier } from './pages/watchlist.js';
 import { renderState } from './pages/state.js';
@@ -262,6 +262,8 @@ export async function boot() {
   // The book's currency and its accounts' display names, before anything is computed or drawn
   // (lib/base-currency.js): NOK and the account ids unless the state says otherwise.
   setAccounts(loaded.state?.portfolio);
+  // The demo's display style (thousands separators, whole units from 1,000, years on a range that crosses one): data.js.
+  setDemoDisplay(loaded.config?.demo === true);
   const data = withLiveData(loaded);
   if (shouldBoot({ demo: Boolean(data.config?.demo) })) await runBoot(document.body);
   renderChrome(data);

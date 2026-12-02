@@ -3,7 +3,7 @@
 // function before visuals.
 import { el, text, clear, scrollWrap, splitLayout } from '../dom.js';
 import { acct as acctName, ccy } from '../../lib/base-currency.js';
-import { quoteView, hasScan, money, signed, shortDate, todayEt, levelScan, levelsFromClose, levelUnchecked, uncheckedReason } from '../data.js';
+import { quoteView, hasScan, money, signed, unitMoney, priceFigure, groupDigits, shortDate, todayEt, levelScan, levelsFromClose, levelUnchecked, uncheckedReason } from '../data.js';
 import { levelBar } from '../components/level-bar.js';
 import { priceCell, priceBlock } from '../components/quote-price.js';
 import { pulseBudget } from '../lib/pulse-budget.js';
@@ -19,10 +19,10 @@ import { sizerPanel } from '../components/sizer.js';
 export function levelLine(level, levelState) {
   const priceLabel =
     level.price != null
-      ? String(level.price)
+      ? String(priceFigure(level.price))
       : level.price_low != null
-        ? `${level.price_low}–${level.price_high}`
-        : (level.candidates ?? []).map((c) => `${c.price} (${c.label})`).join(' or ');
+        ? `${priceFigure(level.price_low)}–${priceFigure(level.price_high)}`
+        : (level.candidates ?? []).map((c) => `${priceFigure(c.price)} (${c.label})`).join(' or ');
   // Condition first, action second, in the alert cards' words (Appendix B, §5.11): the line says what to check and
   // offers the action only as something to consider, never as a bare instruction (audit #22).
   const action = `Action to consider: ${level.action}`;
@@ -71,7 +71,7 @@ export function reviewLine(reviewBy, today) {
  */
 export function levelsPanel(levels, gav, { price = null, states, statesFrom = null, reviewBy = null, today = null } = {}) {
   const p = el('section', { class: 'panel' }, [text('h2', 'Levels')]);
-  if (gav != null) p.appendChild(text('p', `GAV: ${money(gav)}`, { class: 'muted' }));
+  if (gav != null) p.appendChild(text('p', `GAV: ${unitMoney(gav)}`, { class: 'muted' }));
   const review = reviewLine(reviewBy, today);
   if (review) p.appendChild(review);
   // A morning run evaluates no levels: say which close the states below are from (T2.13).
@@ -141,12 +141,12 @@ function findingsPanel(ticker, findings, scan) {
       const view = { kind, ...q, low: q.price_low, high: q.price_high, reason: q.failure_reason };
       const li = el('li', { class: 'finding' }, [text('strong', `${shortDate(r.date)} ${r.type}`), text('span', ' '), priceCell(view)]);
       if (r.quote?.label) li.appendChild(text('span', ` ${r.quote.label}`, { class: 'muted' }));
-      for (const a of r.alerts ?? []) li.appendChild(text('div', a.title, { class: `finding-alert sev-${a.severity}` }));
+      for (const a of r.alerts ?? []) li.appendChild(text('div', groupDigits(a.title), { class: `finding-alert sev-${a.severity}` }));
       return li;
     })));
   } else if (hasScan(scan)) {
     const alerts = (scan.alerts ?? []).filter((a) => a.ticker === ticker);
-    if (alerts.length) p.appendChild(el('ul', { class: 'plain-list' }, alerts.map((a) => text('li', a.title))));
+    if (alerts.length) p.appendChild(el('ul', { class: 'plain-list' }, alerts.map((a) => text('li', groupDigits(a.title)))));
     else p.appendChild(text('p', 'no findings for this name in the latest scan.', { class: 'muted' }));
   } else {
     p.appendChild(text('p', 'no scan history yet.', { class: 'muted' }));
@@ -221,7 +221,7 @@ export function renderPosition(container, { state, scan, findings, lastClose, se
   const tile = el('section', { class: 'panel' }, [
     text('h2', 'Position'),
     text('p', `Units: ${position.units}`),
-    text('p', `GAV: ${money(position.gav)} (as of ${position.gav_as_of})`),
+    text('p', `GAV: ${unitMoney(position.gav)} (as of ${position.gav_as_of})`),
   ]);
   if (scanPosition) {
     // Value, P&L and % of book below come from the price the scan says it used. A last good price is not today's, so say so.

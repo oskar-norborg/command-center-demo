@@ -5,7 +5,7 @@
 // (demo v2) draw data/returns.json, worked out at build time, and compute nothing.
 
 import { el, text } from '../dom.js';
-import { money, shortDate } from '../data.js';
+import { dateLabeller, money, priceFigure, shortDate } from '../data.js';
 import { ccy } from '../../lib/base-currency.js';
 import { changeFromFirst, eventList, hbarList, levelTrack, lineChart, rangePicker } from '../components/charts.js';
 import { MOVE_STEPS, treemap } from '../components/treemap.js';
@@ -109,14 +109,15 @@ export function returnChartPanel({ returns }) {
     // The model's trades in this range, as markers on the chart and as links under it (demo v3).
     const words = { buy: 'Bought', add: 'Added to', trim: 'Trimmed', sell: 'Sold' };
     const trades = (returns.trades ?? []).filter((t) => words[t.action] && returns.sessions.indexOf(t.session) >= range.start);
+    const day = dateLabeller(from, to);   // the year too, when the range crosses one
     const events = trades.map((t) => ({
       index: returns.sessions.indexOf(t.session) - range.start,
-      label: `${words[t.action]} ${t.ticker} · ${shortDate(t.session)}`,
+      label: `${words[t.action]} ${t.ticker} · ${day(t.session)}`,
       href: `#/journal/${encodeURIComponent(t.id)}`,
       cls: t.action === 'trim' || t.action === 'sell' ? 'is-sell' : 'is-buy',
     }));
     const chart = lineChart({
-      labels: sessions.map(shortDate),
+      labels: sessions.map(day),
       lines: [{ name: 'Book', values: range.book, cls: 'is-a' }, { name: bench, values: range.bench, cls: 'is-b' }],
       format: signedPct, summary: `${summary}${trades.length ? ` ${trades.length} trade${trades.length === 1 ? '' : 's'} marked, listed under the chart.` : ''}`, height: 210, events,
     });
@@ -146,24 +147,25 @@ export function drawdownPanel({ returns }) {
   const p = panel('Drawdown', 'below the running peak');
   p.classList.add('perf-panel');
   const body = el('div', { class: 'visual-body' });
+  const day = dateLabeller(returns.sessions[0], returns.sessions.at(-1));   // the year too, when the sessions cross one
   body.appendChild(el('div', { class: 'perf-stats' }, [
     stat('Deepest', deep ? signedPct2(deep.pct) : '0.0%', deep ? 'is-down' : ''),
-    stat('On', deep ? shortDate(deep.session) : '—'),
+    stat('On', deep ? shortDate(deep.session) : '—'),   // the tile is too narrow for a year at 360px; the chart label and caption carry it
     stat('Now', signedPct2(dd.current_pct), signCls(dd.current_pct)),
   ]));
   const at = deep ? returns.sessions.indexOf(deep.session) : -1;
-  const points = at >= 0 ? [{ index: at, value: deep.pct, label: `${signedPct(deep.pct)} · ${shortDate(deep.session)}`, cls: 'is-trough' }] : [];
+  const points = at >= 0 ? [{ index: at, value: deep.pct, label: `${signedPct(deep.pct)} · ${day(deep.session)}`, cls: 'is-trough' }] : [];
   const lines = [{ name: 'Book', values: dd.book, cls: 'is-a' }];
   if (Array.isArray(dd.bench) && dd.bench.length === dd.book.length) lines.push({ name: bench, values: dd.bench, cls: 'is-b' });
   const summary = deep
     ? `Drawdown since ${dayYear(returns.inception)}: deepest ${signedPct(deep.pct)} on ${dayYear(deep.session)}, from the ${dayYear(deep.peak_session)} peak; now ${signedPct2(dd.current_pct)}.`
     : `Drawdown since ${dayYear(returns.inception)}: the book has not closed below a previous peak.`;
-  body.appendChild(lineChart({ labels: returns.sessions.map(shortDate), lines, format: signedPct, summary, height: 170, points, fillTo: 0 }));
+  body.appendChild(lineChart({ labels: returns.sessions.map(day), lines, format: signedPct, summary, height: 170, points, fillTo: 0 }));
   const recovered = deep?.recovered_session ? `back at that peak on ${dayYear(deep.recovered_session)}` : 'not back at that peak yet';
   const bd = dd.bench_deepest;
   body.appendChild(text('p', deep
     ? `The book's deepest fall from a peak since it opened: ${signedPct(deep.pct)}, from the ${dayYear(deep.peak_session)} close to the ${dayYear(deep.session)} close; ${recovered}.`
-      + `${bd ? ` ${bench}'s deepest: ${signedPct(bd.pct)} (${shortDate(bd.peak_session)} to ${dayYear(bd.session)}).` : ''} Measured on the time-weighted ${returns.total_return ? 'total-return ' : ''}line, so money moved in or out is not a fall${returns.total_return ? ' and a dividend going ex is not one either' : ''}.`
+      + `${bd ? ` ${bench}'s deepest: ${signedPct(bd.pct)} (${bd.peak_session.slice(0, 4) === bd.session.slice(0, 4) ? shortDate(bd.peak_session) : dayYear(bd.peak_session)} to ${dayYear(bd.session)}).` : ''} Measured on the time-weighted ${returns.total_return ? 'total-return ' : ''}line, so money moved in or out is not a fall${returns.total_return ? ' and a dividend going ex is not one either' : ''}.`
     : `The book has not closed below a previous peak since it opened on ${dayYear(returns.inception)}.`, { class: 'muted chart-caption' }));
   p.appendChild(body);
   return p;
@@ -347,15 +349,15 @@ export function levelTracksPanel({ state, scan }) {
   const p = panel('Distance to levels', 'nearest first');
   const list = el('ul', { class: 'ltrack-list' });
   for (const r of rows) {
-    const side = (l, pctAway, word) => (l ? `${pctAway.toFixed(1)}% ${word} ${SHORT[l.type] ?? l.type} ${l.price}` : null);
-    const words = [r.reached ? `at or past target ${r.reached.price}` : null, side(r.below, r.belowPct, 'above'), side(r.above, r.abovePct, 'below')].filter(Boolean).join(' · ');
+    const side = (l, pctAway, word) => (l ? `${pctAway.toFixed(1)}% ${word} ${SHORT[l.type] ?? l.type} ${priceFigure(l.price)}` : null);
+    const words = [r.reached ? `at or past target ${priceFigure(r.reached.price)}` : null, side(r.below, r.belowPct, 'above'), side(r.above, r.abovePct, 'below')].filter(Boolean).join(' · ');
     const track = levelTrack({ price: r.price, below: r.below ? { price: r.below.price, name: r.below.id, type: r.below.type } : null, above: r.above ? { price: r.above.price, name: r.above.id, type: r.above.type } : null, gav: r.pos.gav });
     list.appendChild(el('li', { class: `ltrack-row${r.nearest <= 3 ? ' is-near' : ''}` }, [
       el('a', { class: 'ltrack-name', attrs: { href: `#/p/${encodeURIComponent(r.ticker)}` } }, [text('span', r.ticker)]),
       el('div', { class: 'ltrack-cell' }, [
-        el('div', { class: 'ltrack-scale', attrs: { 'aria-hidden': 'true' } }, [text('span', r.below ? String(r.below.price) : ''), text('span', String(r.price), { class: 'ltrack-now' }), text('span', r.above ? String(r.above.price) : '')]),
+        el('div', { class: 'ltrack-scale', attrs: { 'aria-hidden': 'true' } }, [text('span', r.below ? String(priceFigure(r.below.price)) : ''), text('span', String(priceFigure(r.price)), { class: 'ltrack-now' }), text('span', r.above ? String(priceFigure(r.above.price)) : '')]),
         track,
-        text('p', `${r.price} ${r.pos.currency} · ${words}`, { class: 'ltrack-words' }),
+        text('p', `${priceFigure(r.price)} ${r.pos.currency} · ${words}`, { class: 'ltrack-words' }),
       ].filter(Boolean)),
     ]));
   }
@@ -378,20 +380,21 @@ export function priceChartPanel({ ticker, levels, gav = null, currency, series }
     const values = all.slice(from);
     const sessions = series.sessions.slice(from);
     const shown = values.filter(isNum);
+    const day = dateLabeller(sessions[0], sessions.at(-1));   // the demo adds the year to a range that crosses one
     const lo = Math.min(...shown);
     const hi = Math.max(...shown);
     // A level far outside the drawn prices would flatten the line, so only levels within reach of the range are drawn.
     const reach = (hi - lo || hi) * 1.6;
     const near = (v) => v >= lo - reach && v <= hi + reach;
-    const marks = (levels ?? []).filter((l) => l.status === 'active' && isNum(l.price) && near(l.price)).map((l) => ({ value: l.price, name: `${SHORT[l.type] ?? l.type} ${l.price}`, cls: LEVEL_CLS[l.type] ?? '' }));
-    if (isNum(gav) && near(gav)) marks.push({ value: gav, name: `cost ${gav}`, cls: 'is-gav' });
+    const marks = (levels ?? []).filter((l) => l.status === 'active' && isNum(l.price) && near(l.price)).map((l) => ({ value: l.price, name: `${SHORT[l.type] ?? l.type} ${priceFigure(l.price)}`, cls: LEVEL_CLS[l.type] ?? '' }));
+    if (isNum(gav) && near(gav)) marks.push({ value: gav, name: `cost ${priceFigure(gav)}`, cls: 'is-gav' });
     const gaps = values.length - shown.length;
     body.appendChild(rangePicker(RANGES.filter((r) => !Number.isFinite(r.count) || r.count < all.length), count, draw));
     body.appendChild(lineChart({
-      labels: sessions.map(shortDate), lines: [{ name: ticker, values, cls: 'is-a' }], marks, format: (n) => String(Number(n.toFixed(2))),
-      summary: `${ticker} closes from ${shortDate(sessions[0])} to ${shortDate(sessions.at(-1))}: low ${lo}, high ${hi} ${currency}.`, height: 210,
+      labels: sessions.map(day), lines: [{ name: ticker, values, cls: 'is-a' }], marks, format: (n) => String(priceFigure(Number(n.toFixed(2)))),
+      summary: `${ticker} closes from ${day(sessions[0])} to ${day(sessions.at(-1))}: low ${priceFigure(lo)}, high ${priceFigure(hi)} ${currency}.`, height: 210,
     }));
-    body.appendChild(text('p', `${shown.length} closes from ${shortDate(sessions[0])} to ${shortDate(sessions.at(-1))}: low ${lo}, high ${hi} ${currency}`
+    body.appendChild(text('p', `${shown.length} closes from ${day(sessions[0])} to ${day(sessions.at(-1))}: low ${priceFigure(lo)}, high ${priceFigure(hi)} ${currency}`
       + `${gaps ? `; ${gaps} with no confirmed price, left as a gap` : ''}.`, { class: 'muted chart-caption' }));
   };
   draw(all.length > 30 ? 30 : Infinity);

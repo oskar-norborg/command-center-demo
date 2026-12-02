@@ -2,16 +2,16 @@
 // different since the previous close, read from two scan outputs the page already has. Pure, no DOM and no clock.
 // Nothing here computes a money figure: every number is copied from a scan file. Only states and timestamps are
 // compared, and distances are worded from the figure the scan published.
-import { shortDate } from '../data.js';
+import { priceFigure, shortDate } from '../data.js';
 
 /** Short type words for a level in running text, as the command view has always used them. */
 export const TYPE_WORD = Object.freeze({ buy: 'buy', add: 'add', trim: 'trim', exit: 'exit', invalidation: 'inv', watchpoint: 'watch' });
 
 /** A level's price as text: `420`, a zone `270–280`, or an unresolved level's candidates `23 / 28`. */
 export function levelPriceText(level) {
-  if (level?.price != null) return String(level.price);
-  if (level?.price_low != null) return `${level.price_low}–${level.price_high}`;
-  return (level?.candidates ?? []).map((c) => c.price).join(' / ');
+  if (level?.price != null) return String(priceFigure(level.price));
+  if (level?.price_low != null) return `${priceFigure(level.price_low)}–${priceFigure(level.price_high)}`;
+  return (level?.candidates ?? []).map((c) => priceFigure(c.price)).join(' / ');
 }
 
 /**

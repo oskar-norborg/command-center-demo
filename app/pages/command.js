@@ -4,7 +4,7 @@
 // moves, levels, what cleared), the book, the holdings, standing items, coming up, to-do. The page only displays:
 // every number comes from the scan output or the state files, never from arithmetic here.
 import { el, text, clear, scrollWrap, splitLayout } from '../dom.js';
-import { hasScan, quoteView, money, signed, shortDate, isMorning, levelScan, levelsFromClose, todayEt, levelUnchecked, uncheckedReason, uncheckedNames, LABEL_GLYPH } from '../data.js';
+import { hasScan, quoteView, money, unitMoney, priceFigure, groupDigits, signed, dateLabeller, shortDate, isMorning, levelScan, levelsFromClose, todayEt, levelUnchecked, uncheckedReason, uncheckedNames, LABEL_GLYPH } from '../data.js';
 import { ageChecks, reviewDue, sortHousekeeping } from '../../lib/housekeeping.js';
 import { acct as acctName, ccy } from '../../lib/base-currency.js';
 import { visualsOn } from '../components/charts.js';
@@ -202,7 +202,7 @@ function briefPanel({ state, scan, lastClose, prevClose }, ctx) {
     const nodes = [];
     for (const group of news.high) {
       const q = quoteView(scan, group.ticker);
-      const priced = q.kind === 'price' ? ` that priced it at ${q.price} ${q.currency}` : '';
+      const priced = q.kind === 'price' ? ` that priced it at ${priceFigure(q.price)} ${q.currency}` : '';
       nodes.push(el('div', { class: 'brief-news-head' }, [
         tickerLink(group.ticker, state),
         text('span', news.mode === 'after-close' ? ` ${group.items.length} headline${group.items.length === 1 ? '' : 's'} after the ${etTime(group.since)} close${priced} · ${group.total} in 7 days` : ` ${group.items.length} headline${group.items.length === 1 ? '' : 's'} since the ${shortDate(etDate(news.since))} scan · ${group.total} in 7 days`, { class: 'muted' }),
@@ -258,7 +258,7 @@ function briefPanel({ state, scan, lastClose, prevClose }, ctx) {
       if (a.kind === 'position-over-cap' && capTickers.has(a.ticker)) continue;
       if (a.level_id && levelKeys.has(`${a.ticker}|${a.level_id}`)) continue;
       if (a.severity === 'high' || a.severity === 'medium') continue;   // already a card under Needs attention
-      items.push(el('div', { class: 'brief-item' }, [chip('new', 'new'), text('span', a.title)]));
+      items.push(el('div', { class: 'brief-item' }, [chip('new', 'new'), text('span', groupDigits(a.title))]));
     }
     if (items.length) p.appendChild(sub('New at this close', items));
   }
@@ -321,8 +321,8 @@ function briefPanel({ state, scan, lastClose, prevClose }, ctx) {
   const gone = changes ? changes.cleared : [];
   if (gone.length) {
     p.appendChild(sub('Cleared', gone.map((a) => text('div', a.kind === 'large-move'
-      ? `${a.ticker}: the ${shortDate(changes.previousDate)} large move did not repeat (${a.title}).`
-      : `${a.title} — not raised at this close.`, { class: 'brief-item muted' }))));
+      ? `${a.ticker}: the ${shortDate(changes.previousDate)} large move did not repeat (${groupDigits(a.title)}).`
+      : `${groupDigits(a.title)} — not raised at this close.`, { class: 'brief-item muted' }))));
   }
   return { panel: p, changes };
 }
@@ -374,9 +374,10 @@ function historyLine(history) {
   line.setAttribute('class', 'spark-line');
   svg.appendChild(line);
   const shadow = history.some((h) => h.source === 'shadow');
+  const day = dateLabeller(first.session, last.session);   // the demo adds the year when the closes span two
   return el('div', { class: 'book-history' }, [
     svg,
-    text('p', `Book at each close: ${money(first.total_nok)} ${ccy()} on ${shortDate(first.session)} → ${money(last.total_nok)} ${ccy()} on ${shortDate(last.session)} (${history.length} closes${shadow ? ', shadow runs included' : ''}; funds at their NAV dates)`, { class: 'muted' }),
+    text('p', `Book at each close: ${money(first.total_nok)} ${ccy()} on ${day(first.session)} → ${money(last.total_nok)} ${ccy()} on ${day(last.session)} (${history.length} closes${shadow ? ', shadow runs included' : ''}; funds at their NAV dates)`, { class: 'muted' }),
   ]);
 }
 
@@ -389,10 +390,10 @@ function bookPanel({ state, scan, history }) {
     for (const fund of state.portfolio.funds ?? []) {
       const units = Object.entries(fund.units ?? {}).map(([a, u]) => `${a} ${u}`).join(' + ');
       const nav = state.marks?.navs?.[fund.id];
-      const navText = !nav ? 'NAV —' : nav.status === 'needs-entry' ? 'NAV needs entry' : `NAV ${money(nav.nav)} (as of ${nav.as_of})`;
+      const navText = !nav ? 'NAV —' : nav.status === 'needs-entry' ? 'NAV needs entry' : `NAV ${unitMoney(nav.nav)} (as of ${nav.as_of})`;
       rows.push(text('li', `${fund.name}: ${units} units, ${navText}`));
     }
-    for (const [ticker, position] of Object.entries(state.positions ?? {})) rows.push(text('li', `${ticker}: ${position.units} units @ GAV ${money(position.gav)}`));
+    for (const [ticker, position] of Object.entries(state.positions ?? {})) rows.push(text('li', `${ticker}: ${position.units} units @ GAV ${unitMoney(position.gav)}`));
     if (rows.length) p.appendChild(el('ul', { class: 'plain-list' }, rows));
     const cash = Object.entries(state.marks?.cash ?? {}).map(([acct, c]) => `${acctName(acct)} ${money(c.nok)} ${ccy()}`).join(' · ');
     if (cash) p.appendChild(text('p', `Cash: ${cash}`, { class: 'muted' }));
@@ -456,7 +457,7 @@ function priceCompact(view) {
   if (view.kind !== 'price') return priceCell(view);
   return el('span', { class: 'price-cell hold-price', attrs: { title: view.label } }, [
     text('span', LABEL_GLYPH[view.label] ?? '', { class: 'glyph', attrs: { 'aria-label': view.label } }),
-    text('span', String(view.price), { class: 'hold-price-num' }),
+    text('span', String(priceFigure(view.price)), { class: 'hold-price-num' }),
     text('span', ` ${view.currency}`, { class: 'hold-unit' }),
   ]);
 }
@@ -632,7 +633,7 @@ function standingPanel({ state, scan, lastClose, prevClose }, changes) {
       if (phrase) return el('div', { class: 'brief-item' }, [tickerLink(a.ticker, state), text('span', ` ${phrase}.`), rule ? text('span', ` Rule: ${rule}`, { class: 'muted' }) : null]);
       return el('div', { class: 'brief-item' }, [tickerLink(a.ticker, state), text('span', ` over its ${sp.cap_pct}% cap${sp.cap_state === 'over-by-appreciation' ? ' by appreciation' : ''}: ${sp.pct_approximate ? '≈' : ''}${sp.pct_of_book}% of book (basis ${sp.pct_basis_date}).`), rule ? text('span', ` Rule: ${rule}`, { class: 'muted' }) : null]);
     }
-    return text('div', a.title, { class: 'brief-item' });
+    return text('div', groupDigits(a.title), { class: 'brief-item' });
   });
   for (const [t, sp] of Object.entries(source.positions ?? {})) {
     if (sp.no_adds?.state === 'active') lines.push(el('div', { class: 'brief-item' }, [tickerLink(t, state), text('span', ` no adds above ${sp.no_adds.above}: in force (close ${sp.no_adds.price}, ${shortDate(sp.no_adds.price_date)}).`)]));
@@ -835,7 +836,17 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
   // Phone order is this order; at ≥ 900px the brief and holdings form the main column and the rest the right rail.
   // Experimental visuals (components/charts.js): more main-column panels, when they are switched on. The return and
   // drawdown panels come first; they draw only in a demo build, which alone has data/returns.json.
-  const visuals = visualsOn(data.config) ? [returnChartPanel(data), attributionPanel(data), riskPanel(data), drawdownPanel(data), dividendIncomePanel(data), allocationPanel(data), bookChartPanel(data), levelTracksPanel(data)].filter(Boolean) : [];
+  // The demo (2026-12-02) drops "Book over time" (Return vs VOO replaces it) and, from 900px, puts Risk, Dividend income and
+  // Allocation in the right rail, under To-do, so the right side is not empty. They keep their place in the item list, so
+  // a phone's single column reads in the same order as before. The private site is unchanged.
+  const demo = data.config?.demo === true;
+  const visuals = visualsOn(data.config)
+    ? [
+      [returnChartPanel(data), 'main'], [attributionPanel(data), 'main'], [riskPanel(data), demo ? 'rail-end' : 'main'], [drawdownPanel(data), 'main'],
+      [dividendIncomePanel(data), demo ? 'rail-end' : 'main'], [allocationPanel(data), demo ? 'rail-end' : 'main'],
+      ...(demo ? [] : [[bookChartPanel(data), 'main']]), [levelTracksPanel(data), 'main'],
+    ].filter(([panel]) => panel)
+    : [];
   // The written summary (demo v2) sits over the brief, behind the same switch.
   const summary = visualsOn(data.config) ? summaryPanel(data, ctx) : null;
   splitLayout(container, [
@@ -843,14 +854,14 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
     [brief.panel, 'main'],
     [bookPanel(data), 'rail'],
     [holdings, 'main'],
-    ...visuals.map((v) => [v, 'main']),
+    ...visuals,
     ...(standing ? [[standing, 'rail']] : []),
     [comingUpPanel(data), 'rail'],
     [todoPanel(data), 'rail'],
   ]);
   // The page title is visually hidden, so the rail starts level with the brief (splitLayout reserves row 1 for it).
   const rail = container.querySelector(':scope > .layout-rail');
-  const mainCount = 2 + visuals.length + (summary ? 1 : 0);
+  const mainCount = 2 + visuals.filter(([, slot]) => slot === 'main').length + (summary ? 1 : 0);
   container.style.gridTemplateRows = `repeat(${mainCount}, auto) 1fr`;
   if (rail) rail.style.gridRow = `1 / span ${mainCount + 1}`;
   const pulsing = pulseBudget(ctx.pulse);
