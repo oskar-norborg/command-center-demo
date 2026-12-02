@@ -190,3 +190,88 @@ export function moves(scan, state) {
   const watch = rows.filter((r) => !r.held).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
   return { held, watch, maxAbs: Math.max(0, ...rows.map((r) => Math.abs(r.pct))) };
 }
+
+// --- Written summary (demo v2, 2026-12-01) ------------------------------------------------------------------------
+// Two or three plain sentences over the brief: how the book moved against its benchmark, the biggest mover, and what
+// needs attention. Pure, no clock: the caller passes the scan's freshness and the reviews it counted to today. Every
+// figure is copied: the day's returns from data/returns.json (worked out at build time from the scans), the mover's
+// change and money from the scan, the total from the scan.
+
+const pct1 = (n) => `${Math.abs(n).toFixed(1)}%`;
+const wholeMoney = (n) => Math.round(Math.abs(n)).toLocaleString('en-US');
+const signedWhole = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${wholeMoney(n)}`;
+const signedPct1 = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${pct1(n)}`;
+const moveVerb = (n, approx = '') => (Math.abs(n) < 0.05 ? 'was flat' : n > 0 ? `rose ${approx}${pct1(n)}` : `fell ${approx}${pct1(n)}`);
+/** lib/freshness.js's short age (`3 d ago`, `14 h ago`) in words for a sentence: `3 days`, `14 hours`. */
+export function ageWords(age) {
+  const m = /^(\d+) (d|h|min)\b/.exec(String(age ?? ''));
+  if (!m) return String(age ?? '').replace(/ ago$/, '');
+  const unit = { d: 'day', h: 'hour', min: 'minute' }[m[2]];
+  return `${m[1]} ${unit}${m[1] === '1' ? '' : 's'}`;
+}
+/** Items joined as running text: `one, two and three`. */
+export const listWords = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+/**
+ * The summary's sentences, in reading order. A stale scan puts the attention sentence first, so its age is read
+ * before any figure from it.
+ * @param {object} args
+ * @param {object|null} args.scan        the newest scan (the page's prices)
+ * @param {object|null} [args.levels]    the close scan the page's levels and triggers come from (default `scan`)
+ * @param {object|null} args.state
+ * @param {object|null} [args.returns]   data/returns.json; its `day` is used only when it is this scan's session
+ * @param {{overdue: boolean, age: string, expected: string}|null} [args.freshness]   lib/freshness.js's result
+ * @param {object[]} [args.reviews]      lib/housekeeping.js `reviewDue` items, counted to today by the caller
+ * @param {string} [args.currency]       the book's currency, for the money figures
+ * @returns {{kind: 'book'|'mover'|'attention'|'clear', text: string}[]}   empty with no usable scan
+ */
+export function writtenSummary({ scan, levels = null, state, returns = null, freshness = null, reviews = [], currency = 'NOK' }) {
+  if (!scan?.run || scan.run.status === 'failed' || !scan.book) return [];
+  const source = levels ?? scan;
+  const session = String(scan.run.id).slice(0, 10);
+  const closeWords = `the ${shortDate(session)} close`;
+  const out = [];
+
+  // 1. The book against its benchmark, or its total when there is no benchmark for this session.
+  const day = returns?.day;
+  const bench = returns?.benchmark?.short;
+  if (day?.session === session && typeof day.book_pct === 'number') {
+    const approx = day.approximate || scan.book.approximate ? '≈ ' : '';
+    const benchPart = bench && typeof day.bench_pct === 'number' ? `; ${bench} ${moveVerb(day.bench_pct)}` : '';
+    out.push({ kind: 'book', text: `At ${closeWords} the book ${moveVerb(day.book_pct, approx)} on the day${benchPart}.` });
+  } else if (typeof scan.book.total_nok === 'number') {
+    out.push({ kind: 'book', text: `At ${closeWords} the book stood at ${scan.book.approximate ? '≈ ' : ''}${wholeMoney(scan.book.total_nok)} ${currency}.` });
+  }
+
+  // 2. The biggest mover among the held names: by its money part of the day change when the scan gives one.
+  const top = moves(scan, state).held[0];
+  if (top) {
+    const approx = top.note ? '≈' : '';
+    const money = top.nok !== null ? `, ${approx}${signedWhole(top.nok)} ${currency}` : '';
+    out.push({ kind: 'mover', text: `The biggest mover was ${top.ticker}, ${approx}${signedPct1(top.pct)}${money}${top.note ? ` (${top.note})` : ''}.` });
+  }
+
+  // 3. What needs attention, loudest first; or the all-clear.
+  const items = [];
+  if (freshness?.overdue) items.push(`this scan is ${ageWords(freshness.age)} old (the ${shortDate(freshness.expected)} close is missing)`);
+  if (scan.run.status === 'degraded') items.push('the last run was degraded');
+  const unchecked = [...Object.entries(source.positions ?? {}), ...Object.entries(source.watchlist ?? {})]
+    .filter(([, e]) => (e.levels ?? []).some((l) => l.state === 'not-evaluated')).map(([t]) => t);
+  if (unchecked.length) items.push(`${listWords(unchecked)} could not be checked`);
+  const hits = (source.alerts ?? []).filter((a) => a.kind === 'hit' && (a.severity === 'high' || a.severity === 'medium')).sort(bySeverity);
+  if (hits.length) {
+    const names = hits.map((a) => `${a.ticker} ${TYPE_WORD[a.level_type] ?? a.level_type ?? 'level'}`);
+    items.push(hits.length === 1 ? `${names[0]} level hit` : `${hits.length} levels hit (${listWords(names)})`);
+  }
+  for (const r of (reviews ?? []).filter((x) => x.kind === 'review-due' && x.reason === 'overdue')) {
+    items.push(`the ${r.ticker} review is ${r.days_overdue} day${r.days_overdue === 1 ? '' : 's'} overdue`);
+  }
+  if (items.length) {
+    const sentence = { kind: 'attention', text: `Needs attention: ${listWords(items)}.` };
+    if (freshness?.overdue) out.unshift(sentence);
+    else out.push(sentence);
+  } else {
+    out.push({ kind: 'clear', text: 'Nothing needs attention.' });
+  }
+  return out.slice(0, 3);
+}

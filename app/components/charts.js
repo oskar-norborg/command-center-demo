@@ -80,8 +80,12 @@ export function linePath(values, yOf) {
  * @param {(n: number) => string} args.format   a value as text
  * @param {string} args.summary   what the picture shows, for a screen reader
  * @param {number} [args.height]   px
+ * @param {{index: number, value: number, label: string, cls?: string}[]} [args.points]   labelled dots on the chart
+ *   (a drawdown's trough), placed at their slot and value; decoration, so the caption must say the same thing
+ * @param {number|null} [args.fillTo]   the value the first line's soft fill reaches to; default the bottom of the box
+ *   (a drawdown fills up to 0 instead)
  */
-export function lineChart({ labels, lines, marks = [], format, summary, height = 200 }) {
+export function lineChart({ labels, lines, marks = [], format, summary, height = 200, points = [], fillTo = null }) {
   const n = labels.length;
   const all = [...lines.flatMap((l) => l.values), ...marks.map((m) => m.value)].filter(isNum);
   if (n < 2 || all.length === 0) return text('p', 'Not enough closes to draw yet.', { class: 'muted' });
@@ -103,7 +107,8 @@ export function lineChart({ labels, lines, marks = [], format, summary, height =
       const d = linePath(l.values, yOf);
       const firstAt = l.values.findIndex(isNum);
       const lastAt = l.values.length - 1 - [...l.values].reverse().findIndex(isNum);
-      if (d && !d.slice(1).includes('M')) plot.appendChild(svg('path', { d: `${d} L${xOf(lastAt).toFixed(2)} 100 L${xOf(firstAt).toFixed(2)} 100 Z`, class: 'chart-area' }));
+      const base = isNum(fillTo) ? Math.max(0, Math.min(100, yOf(fillTo))).toFixed(2) : '100';
+      if (d && !d.slice(1).includes('M')) plot.appendChild(svg('path', { d: `${d} L${xOf(lastAt).toFixed(2)} ${base} L${xOf(firstAt).toFixed(2)} ${base} Z`, class: 'chart-area' }));
     }
     plot.appendChild(svg('path', { d: linePath(l.values, yOf), class: `chart-line ${l.cls ?? ''}`, 'vector-effect': 'non-scaling-stroke' }));
   });
@@ -111,6 +116,15 @@ export function lineChart({ labels, lines, marks = [], format, summary, height =
   const box = el('div', { class: 'chart-box', attrs: { style: `height:${height}px` } }, [plot]);
   for (const t of ticks) box.appendChild(text('span', format(t), { class: 'chart-ytick', attrs: { style: `top:${pct(yOf(t))}` } }));
   for (const m of marks) box.appendChild(text('span', m.name, { class: `chart-marklabel ${m.cls ?? ''}`, attrs: { style: `top:${pct(yOf(m.value))}` } }));
+  for (const pt of points) {
+    if (!isNum(pt.value) || !(pt.index >= 0 && pt.index < n)) continue;
+    const x = xOf(pt.index);
+    const y = yOf(pt.value);
+    // The label sits beside its dot, on the side with room: left of a dot in the right third, above a dot low in the box.
+    const side = `${x > 66 ? 'is-left' : 'is-right'} ${y > 70 ? 'is-above' : 'is-below'}`;
+    box.appendChild(el('span', { class: `chart-point ${pt.cls ?? ''}`, attrs: { style: `left:${pct(x)};top:${pct(y)}`, 'aria-hidden': 'true' } }));
+    box.appendChild(text('span', pt.label, { class: `chart-pointlabel ${side} ${pt.cls ?? ''}`, attrs: { style: `left:${pct(x)};top:${pct(y)}`, 'aria-hidden': 'true' } }));
+  }
   const cursor = el('div', { class: 'chart-cursor', attrs: { hidden: '' } });
   box.appendChild(cursor);
   const dots = lines.map((l) => {

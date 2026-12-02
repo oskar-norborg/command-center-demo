@@ -1,7 +1,8 @@
 // Experimental visuals (2026-11-16): the panels built from components/charts.js. On in the demo build, off on the
 // real site until Settings turns them on (`visualsOn`). They only display: every point is a published scan figure
 // from data/history.json and data/series.json; a "change since the first close shown" is the one thing worked out
-// here, so that the book and a fund can share an axis, and each caption says so.
+// here, so that the book and a fund can share an axis, and each caption says so. The return and drawdown panels
+// (demo v2) draw data/returns.json, worked out at build time, and compute nothing.
 
 import { el, text } from '../dom.js';
 import { money, shortDate } from '../data.js';
@@ -54,6 +55,102 @@ export function bookChartPanel({ history, series, state, scan }) {
       + 'The book line includes money moved in or out, so it is not a return.', { class: 'muted chart-caption' }));
   };
   draw(history.length > 30 ? 30 : Infinity);
+  p.appendChild(body);
+  return p;
+}
+
+// --- Return and drawdown (demo v2, 2026-12-01) ------------------------------------------------------------------
+// Both panels draw data/returns.json, which scripts/build-returns.js works out from the close scans at build time:
+// every figure here, including each range's rebased line, is copied from it. Demo builds only (the file exists there
+// alone); without it neither panel is drawn.
+
+/** `6 Oct 2026`. */
+const dayYear = (iso) => (iso ? `${shortDate(iso)} ${iso.slice(0, 4)}` : '—');
+const signedPct2 = (n) => (isNum(n) ? signedPct(n) : '—');
+const ppWords = (pp, bench) => {
+  if (!isNum(pp)) return '';
+  if (Math.abs(pp) < 0.05) return `level with ${bench}`;
+  return `${Math.abs(pp).toFixed(1)} percentage points ${pp > 0 ? 'ahead of' : 'behind'} ${bench}`;
+};
+const stat = (label, value, cls = '') => el('div', { class: `perf-stat ${cls}` }, [text('span', label, { class: 'perf-stat-label' }), text('span', value, { class: 'perf-stat-value' })]);
+const signCls = (n) => (!isNum(n) || Math.abs(n) < 0.005 ? '' : n > 0 ? 'is-up' : 'is-down');
+
+/** Usable returns.json: the session list and both lines the same length, and at least one range. */
+function usableReturns(r) {
+  return Boolean(r && Array.isArray(r.sessions) && r.sessions.length >= 2 && Array.isArray(r.book) && r.book.length === r.sessions.length
+    && Array.isArray(r.bench) && r.bench.length === r.sessions.length && Array.isArray(r.ranges) && r.ranges.length > 0 && r.benchmark?.short);
+}
+
+/**
+ * Command view: the book's time-weighted return against the benchmark (VOO in the demo), from inception, with a range
+ * picker. Each range's lines and end figures are the build's own. Null without returns.json.
+ */
+export function returnChartPanel({ returns }) {
+  if (!usableReturns(returns)) return null;
+  const bench = returns.benchmark.short;
+  const p = panel(`Return vs ${bench}`, 'time-weighted');
+  p.classList.add('perf-panel');
+  const body = el('div', { class: 'visual-body' });
+  const draw = (id) => {
+    while (body.firstChild) body.removeChild(body.firstChild);
+    const range = returns.ranges.find((r) => r.id === id) ?? returns.ranges.at(-1);
+    const sessions = returns.sessions.slice(range.start);
+    const from = sessions[0];
+    const to = sessions.at(-1);
+    body.appendChild(rangePicker(returns.ranges.map((r) => ({ label: r.label, count: r.id })), range.id, draw));
+    body.appendChild(el('div', { class: 'perf-stats' }, [
+      stat('Book', signedPct2(range.book_pct), signCls(range.book_pct)),
+      stat(bench, signedPct2(range.bench_pct), signCls(range.bench_pct)),
+      stat(`vs ${bench}`, isNum(range.excess_pp) ? `${range.excess_pp > 0 ? '+' : range.excess_pp < 0 ? '−' : ''}${Math.abs(range.excess_pp).toFixed(1)} pp` : '—', signCls(range.excess_pp)),
+    ]));
+    const summary = `Time-weighted return from ${dayYear(from)} to ${dayYear(to)}: book ${signedPct2(range.book_pct)}, ${bench} ${signedPct2(range.bench_pct)}.`;
+    body.appendChild(lineChart({
+      labels: sessions.map(shortDate),
+      lines: [{ name: 'Book', values: range.book, cls: 'is-a' }, { name: bench, values: range.bench, cls: 'is-b' }],
+      format: signedPct, summary, height: 210,
+    }));
+    const opening = range.start === 0 ? `Since the book opened on ${dayYear(from)}` : `From the ${dayYear(from)} close to the ${dayYear(to)} close`;
+    const approx = (returns.approximate_sessions ?? []).filter((d) => d >= from).length;
+    body.appendChild(text('p', `${opening}: the book ${signedPct2(range.book_pct)}, ${bench} ${signedPct2(range.bench_pct)}, ${ppWords(range.excess_pp, bench)}. `
+      + `${returns.basis ?? ''}${approx ? ` ${approx} close${approx === 1 ? '' : 's'} had a holding with no price and count${approx === 1 ? 's' : ''} it flat (≈).` : ''}`, { class: 'muted chart-caption' }));
+  };
+  draw('all');
+  p.appendChild(body);
+  return p;
+}
+
+/**
+ * Command view: how far the book (and the benchmark) stood below its running peak at each close since inception, the
+ * deepest fall labelled with its date. Measured on the time-weighted line, so money moved in or out never shows as a
+ * fall. Null without returns.json.
+ */
+export function drawdownPanel({ returns }) {
+  if (!usableReturns(returns) || !Array.isArray(returns.drawdown?.book) || returns.drawdown.book.length !== returns.sessions.length) return null;
+  const bench = returns.benchmark.short;
+  const dd = returns.drawdown;
+  const deep = dd.deepest;
+  const p = panel('Drawdown', 'below the running peak');
+  p.classList.add('perf-panel');
+  const body = el('div', { class: 'visual-body' });
+  body.appendChild(el('div', { class: 'perf-stats' }, [
+    stat('Deepest', deep ? signedPct2(deep.pct) : '0.0%', deep ? 'is-down' : ''),
+    stat('On', deep ? shortDate(deep.session) : '—'),
+    stat('Now', signedPct2(dd.current_pct), signCls(dd.current_pct)),
+  ]));
+  const at = deep ? returns.sessions.indexOf(deep.session) : -1;
+  const points = at >= 0 ? [{ index: at, value: deep.pct, label: `${signedPct(deep.pct)} · ${shortDate(deep.session)}`, cls: 'is-trough' }] : [];
+  const lines = [{ name: 'Book', values: dd.book, cls: 'is-a' }];
+  if (Array.isArray(dd.bench) && dd.bench.length === dd.book.length) lines.push({ name: bench, values: dd.bench, cls: 'is-b' });
+  const summary = deep
+    ? `Drawdown since ${dayYear(returns.inception)}: deepest ${signedPct(deep.pct)} on ${dayYear(deep.session)}, from the ${dayYear(deep.peak_session)} peak; now ${signedPct2(dd.current_pct)}.`
+    : `Drawdown since ${dayYear(returns.inception)}: the book has not closed below a previous peak.`;
+  body.appendChild(lineChart({ labels: returns.sessions.map(shortDate), lines, format: signedPct, summary, height: 170, points, fillTo: 0 }));
+  const recovered = deep?.recovered_session ? `back at that peak on ${dayYear(deep.recovered_session)}` : 'not back at that peak yet';
+  const bd = dd.bench_deepest;
+  body.appendChild(text('p', deep
+    ? `The book's deepest fall from a peak since it opened: ${signedPct(deep.pct)}, from the ${dayYear(deep.peak_session)} close to the ${dayYear(deep.session)} close; ${recovered}.`
+      + `${bd ? ` ${bench}'s deepest: ${signedPct(bd.pct)} (${shortDate(bd.peak_session)} to ${dayYear(bd.session)}).` : ''} Measured on the time-weighted line, so money moved in or out is not a fall.`
+    : `The book has not closed below a previous peak since it opened on ${dayYear(returns.inception)}.`, { class: 'muted chart-caption' }));
   p.appendChild(body);
   return p;
 }

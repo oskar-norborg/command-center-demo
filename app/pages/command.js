@@ -8,7 +8,7 @@ import { hasScan, quoteView, money, signed, shortDate, isMorning, levelScan, lev
 import { ageChecks, reviewDue, sortHousekeeping } from '../../lib/housekeeping.js';
 import { acct as acctName, ccy } from '../../lib/base-currency.js';
 import { visualsOn } from '../components/charts.js';
-import { bookChartPanel, levelTracksPanel } from './visuals.js';
+import { bookChartPanel, drawdownPanel, levelTracksPanel, returnChartPanel } from './visuals.js';
 import { bookBasisText, dayChangeExcludedText, unconfirmedPricesText } from '../../lib/values.js';
 import { alertCard } from '../components/alert-card.js';
 import { priceCell } from '../components/quote-price.js';
@@ -18,7 +18,7 @@ import { freshnessOf } from '../components/scan-age.js';
 import { pulseBudget } from '../lib/pulse-budget.js';
 import { changeWords } from '../live-state.js';
 import { heldCapPhrase, heldCapWords, previousCapPoints } from '../../lib/cap-alerts.js';
-import { TYPE_WORD, levelPriceText, distanceWords, levelWords, nearestLevelState, isTrigger, bySeverity, closeChanges, heldNewsAfterClose, pickHeadlines, moves, priceNote } from '../lib/brief.js';
+import { TYPE_WORD, levelPriceText, distanceWords, levelWords, nearestLevelState, isTrigger, bySeverity, closeChanges, heldNewsAfterClose, pickHeadlines, moves, priceNote, writtenSummary } from '../lib/brief.js';
 
 function panel(title, { cls = '', note = null } = {}) {
   const head = note ? el('div', { class: 'panel-head' }, [text('h2', title), text('span', note, { class: 'panel-note' })]) : text('h2', title);
@@ -325,6 +325,25 @@ function briefPanel({ state, scan, lastClose, prevClose }, ctx) {
       : `${a.title} — not raised at this close.`, { class: 'brief-item muted' }))));
   }
   return { panel: p, changes };
+}
+
+// --- 0. The written summary (demo v2, behind the visuals switch) ---------------------------------------------------
+
+/**
+ * Two or three plain sentences over the brief (site/app/lib/brief.js `writtenSummary`): the book against its
+ * benchmark, the biggest mover, what needs attention. The clock is read here, never in the function: the scan's
+ * freshness and the reviews counted to today's ET date. Null with no scan.
+ */
+function summaryPanel({ state, scan, lastClose, returns }, ctx) {
+  if (!hasScan(scan)) return null;
+  const sentences = writtenSummary({
+    scan, levels: levelScan(scan, lastClose), state, returns, freshness: ctx.freshness,
+    reviews: reviewDue({ today: todayEt(Date.now()), positions: state?.positions }), currency: ccy(),
+  });
+  if (!sentences.length) return null;
+  const p = panel('Summary', { cls: 'brief-summary' });
+  p.appendChild(el('p', { class: 'summary-text' }, sentences.map((x, i) => text('span', `${i ? ' ' : ''}${x.text}`, { class: `summary-${x.kind}` }))));
+  return p;
 }
 
 // --- 2. The book --------------------------------------------------------------------------------------------------
@@ -814,9 +833,13 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
   const holdings = holdingsPanel(data, ctx);
   const standing = standingPanel(data, brief.changes);
   // Phone order is this order; at ≥ 900px the brief and holdings form the main column and the rest the right rail.
-  // Experimental visuals (components/charts.js): two more main-column panels, when they are switched on.
-  const visuals = visualsOn(data.config) ? [bookChartPanel(data), levelTracksPanel(data)].filter(Boolean) : [];
+  // Experimental visuals (components/charts.js): more main-column panels, when they are switched on. The return and
+  // drawdown panels come first; they draw only in a demo build, which alone has data/returns.json.
+  const visuals = visualsOn(data.config) ? [returnChartPanel(data), drawdownPanel(data), bookChartPanel(data), levelTracksPanel(data)].filter(Boolean) : [];
+  // The written summary (demo v2) sits over the brief, behind the same switch.
+  const summary = visualsOn(data.config) ? summaryPanel(data, ctx) : null;
   splitLayout(container, [
+    ...(summary ? [[summary, 'main']] : []),
     [brief.panel, 'main'],
     [bookPanel(data), 'rail'],
     [holdings, 'main'],
@@ -827,7 +850,7 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
   ]);
   // The page title is visually hidden, so the rail starts level with the brief (splitLayout reserves row 1 for it).
   const rail = container.querySelector(':scope > .layout-rail');
-  const mainCount = 2 + visuals.length;
+  const mainCount = 2 + visuals.length + (summary ? 1 : 0);
   container.style.gridTemplateRows = `repeat(${mainCount}, auto) 1fr`;
   if (rail) rail.style.gridRow = `1 / span ${mainCount + 1}`;
   const pulsing = pulseBudget(ctx.pulse);

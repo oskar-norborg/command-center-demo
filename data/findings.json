@@ -1,6 +1,22 @@
 {
   "AAPL": [
     {
+      "run_id": "2026-12-01-close",
+      "type": "close",
+      "date": "2026-12-01",
+      "status": "ok",
+      "quote": {
+        "price": 351.19,
+        "currency": "USD",
+        "label": "confirmed close",
+        "session_date": "2026-12-01",
+        "change_pct": -0.79,
+        "change_basis": "prev-session"
+      },
+      "alerts": [],
+      "news": []
+    },
+    {
       "run_id": "2026-11-30-close",
       "type": "close",
       "date": "2026-11-30",
@@ -173,31 +189,25 @@
       },
       "alerts": [],
       "news": []
-    },
-    {
-      "run_id": "2026-11-16-close",
-      "type": "close",
-      "date": "2026-11-16",
-      "status": "ok",
-      "quote": {
-        "price": 352.78,
-        "currency": "USD",
-        "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": -0.98,
-        "change_basis": "prev-session"
-      },
-      "alerts": [
-        {
-          "severity": "medium",
-          "kind": "near",
-          "title": "AAPL 352.78 is 2.8% below trim 363"
-        }
-      ],
-      "news": []
     }
   ],
   "AMZN": [
+    {
+      "run_id": "2026-12-01-close",
+      "type": "close",
+      "date": "2026-12-01",
+      "status": "ok",
+      "quote": {
+        "price": 262.48,
+        "currency": "USD",
+        "label": "confirmed close",
+        "session_date": "2026-12-01",
+        "change_pct": 1.45,
+        "change_basis": "prev-session"
+      },
+      "alerts": [],
+      "news": []
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -341,25 +351,31 @@
       },
       "alerts": [],
       "news": []
-    },
-    {
-      "run_id": "2026-11-16-close",
-      "type": "close",
-      "date": "2026-11-16",
-      "status": "ok",
-      "quote": {
-        "price": 257.75,
-        "currency": "USD",
-        "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": -3.34,
-        "change_basis": "prev-session"
-      },
-      "alerts": [],
-      "news": []
     }
   ],
   "COST": [
+    {
+      "run_id": "2026-12-01-close",
+      "type": "close",
+      "date": "2026-12-01",
+      "status": "ok",
+      "quote": {
+        "price": 1077.06,
+        "currency": "USD",
+        "label": "confirmed close",
+        "session_date": "2026-12-01",
+        "change_pct": -0.25,
+        "change_basis": "prev-session"
+      },
+      "alerts": [
+        {
+          "severity": "high",
+          "kind": "hit",
+          "title": "COST 1077.06 is 8.8% above trim 990"
+        }
+      ],
+      "news": []
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -557,31 +573,31 @@
         }
       ],
       "news": []
-    },
+    }
+  ],
+  "GOOGL": [
     {
-      "run_id": "2026-11-16-close",
+      "run_id": "2026-12-01-close",
       "type": "close",
-      "date": "2026-11-16",
+      "date": "2026-12-01",
       "status": "ok",
       "quote": {
-        "price": 1113.74,
+        "price": 299.98,
         "currency": "USD",
         "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": 0.68,
+        "session_date": "2026-12-01",
+        "change_pct": 1.63,
         "change_basis": "prev-session"
       },
       "alerts": [
         {
-          "severity": "high",
-          "kind": "hit",
-          "title": "COST 1113.74 is 12.5% above trim 990"
+          "severity": "medium",
+          "kind": "near",
+          "title": "GOOGL 299.98 is 0.7% above invalidation 298"
         }
       ],
       "news": []
-    }
-  ],
-  "GOOGL": [
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -779,31 +795,25 @@
         }
       ],
       "news": []
-    },
-    {
-      "run_id": "2026-11-16-close",
-      "type": "close",
-      "date": "2026-11-16",
-      "status": "ok",
-      "quote": {
-        "price": 283.72,
-        "currency": "USD",
-        "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": -4.07,
-        "change_basis": "prev-session"
-      },
-      "alerts": [
-        {
-          "severity": "high",
-          "kind": "hit",
-          "title": "GOOGL 283.72 is 4.8% below invalidation 298"
-        }
-      ],
-      "news": []
     }
   ],
   "JPM": [
+    {
+      "run_id": "2026-12-01-close",
+      "type": "close",
+      "date": "2026-12-01",
+      "status": "ok",
+      "quote": {
+        "price": 324.11,
+        "currency": "USD",
+        "label": "confirmed close",
+        "session_date": "2026-12-01",
+        "change_pct": 0.56,
+        "change_basis": "prev-session"
+      },
+      "alerts": [],
+      "news": []
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -953,25 +963,31 @@
       },
       "alerts": [],
       "news": []
-    },
-    {
-      "run_id": "2026-11-16-close",
-      "type": "close",
-      "date": "2026-11-16",
-      "status": "ok",
-      "quote": {
-        "price": 338.21,
-        "currency": "USD",
-        "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": -2.31,
-        "change_basis": "prev-session"
-      },
-      "alerts": [],
-      "news": []
     }
   ],
   "NVDA": [
+    {
+      "run_id": "2026-12-01-close",
+      "type": "close",
+      "date": "2026-12-01",
+      "status": "ok",
+      "quote": {
+        "price": 156.67,
+        "currency": "USD",
+        "label": "confirmed close",
+        "session_date": "2026-12-01",
+        "change_pct": 2.7,
+        "change_basis": "prev-session"
+      },
+      "alerts": [
+        {
+          "severity": "high",
+          "kind": "hit",
+          "title": "NVDA 156.67 is 20.1% below invalidation 196"
+        }
+      ],
+      "news": []
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -1174,31 +1190,25 @@
         }
       ],
       "news": []
-    },
-    {
-      "run_id": "2026-11-16-close",
-      "type": "close",
-      "date": "2026-11-16",
-      "status": "ok",
-      "quote": {
-        "price": 156.14,
-        "currency": "USD",
-        "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": -4.12,
-        "change_basis": "prev-session"
-      },
-      "alerts": [
-        {
-          "severity": "high",
-          "kind": "hit",
-          "title": "NVDA 156.14 is 20.3% below invalidation 196"
-        }
-      ],
-      "news": []
     }
   ],
   "HD": [
+    {
+      "run_id": "2026-12-01-close",
+      "type": "close",
+      "date": "2026-12-01",
+      "status": "ok",
+      "quote": {
+        "price": 355.28,
+        "currency": "USD",
+        "label": "confirmed close",
+        "session_date": "2026-12-01",
+        "change_pct": 0,
+        "change_basis": "prev-session"
+      },
+      "alerts": [],
+      "news": []
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -1342,25 +1352,25 @@
       },
       "alerts": [],
       "news": []
-    },
+    }
+  ],
+  "PG": [
     {
-      "run_id": "2026-11-16-close",
+      "run_id": "2026-12-01-close",
       "type": "close",
-      "date": "2026-11-16",
+      "date": "2026-12-01",
       "status": "ok",
       "quote": {
-        "price": 347.51,
+        "price": 172.02,
         "currency": "USD",
         "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": -0.34,
+        "session_date": "2026-12-01",
+        "change_pct": -0.54,
         "change_basis": "prev-session"
       },
       "alerts": [],
       "news": []
-    }
-  ],
-  "PG": [
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -1504,25 +1514,25 @@
       },
       "alerts": [],
       "news": []
-    },
+    }
+  ],
+  "XOM": [
     {
-      "run_id": "2026-11-16-close",
+      "run_id": "2026-12-01-close",
       "type": "close",
-      "date": "2026-11-16",
+      "date": "2026-12-01",
       "status": "ok",
       "quote": {
-        "price": 173.02,
+        "price": 162.11,
         "currency": "USD",
         "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": 1.9,
+        "session_date": "2026-12-01",
+        "change_pct": 0.38,
         "change_basis": "prev-session"
       },
       "alerts": [],
       "news": []
-    }
-  ],
-  "XOM": [
+    },
     {
       "run_id": "2026-11-30-close",
       "type": "close",
@@ -1704,22 +1714,6 @@
         "label": "confirmed close",
         "session_date": "2026-11-17",
         "change_pct": 0.2,
-        "change_basis": "prev-session"
-      },
-      "alerts": [],
-      "news": []
-    },
-    {
-      "run_id": "2026-11-16-close",
-      "type": "close",
-      "date": "2026-11-16",
-      "status": "ok",
-      "quote": {
-        "price": 166.87,
-        "currency": "USD",
-        "label": "confirmed close",
-        "session_date": "2026-11-16",
-        "change_pct": -2.18,
         "change_basis": "prev-session"
       },
       "alerts": [],

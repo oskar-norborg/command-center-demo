@@ -11,6 +11,8 @@ const ROUTE_DEFS = [
   { name: 'scan', pattern: /^#\/scan$/ },
   { name: 'state', pattern: /^#\/state$/ },
   { name: 'settings', pattern: /^#\/settings$/ },
+  // Demo v2 (2026-12-01): How it works. Only a demo build renders it (main.js); elsewhere it is an unknown route.
+  { name: 'how', pattern: /^#\/how$/ },
 ];
 
 /** hash string ("#/p/ABC.OL") -> { name, params }. Unknown hash -> { name: 'not-found', params: {} }. */

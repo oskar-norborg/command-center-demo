@@ -64,6 +64,8 @@ export function renderSettings(container, config = null) {
   clear(container);
   container.appendChild(text('h1', 'Settings'));
 
+  if (config?.demo) container.appendChild(howItWorksPanel());
+
   const bootPanel = el('section', { class: 'panel' }, [text('h2', 'Boot sequence')]);
   bootPanel.appendChild(toggleRow('Show the boot sequence once per day', bootEnabled(), (checked) => {
     writeLocalStorage(BOOT_ENABLED_KEY, checked ? 'on' : 'off');
@@ -95,6 +97,20 @@ export function renderSettings(container, config = null) {
   container.appendChild(voicePanel());
 
   container.appendChild(offlinePanel());
+}
+
+// --- How it works (demo build only) ----------------------------------------
+
+/** A pointer to the demo's How it works page (`#/how`, demo v2), for a visitor who looks here first. The real site has
+ * no such panel and no such page. */
+function howItWorksPanel() {
+  const p = el('section', { class: 'panel how-it-works', attrs: { id: 'how-it-works' } }, [text('h2', 'How it works')]);
+  p.appendChild(el('p', { class: 'muted' }, [
+    text('span', 'The scan runs after each US close and checks real closing prices against written levels. The site only displays what the scan found. '),
+    el('a', { attrs: { href: '#/how' }, text: 'See the daily flow and the safety rules' }),
+    text('span', '.'),
+  ]));
+  return p;
 }
 
 // --- Voice (SPEC.md §5.10, docs/phase3-plan.md T3.6) -----------------------

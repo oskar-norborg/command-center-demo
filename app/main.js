@@ -17,6 +17,7 @@ import { renderWatchlist, renderWatchlistDossier } from './pages/watchlist.js';
 import { renderState } from './pages/state.js';
 import { JOURNAL_PLACEHOLDER, renderJournal, renderJournalEntry } from './pages/journal.js';
 import { renderSettings, applyMotionClass, voiceEnabled } from './pages/settings.js';
+import { renderHow } from './pages/how.js';
 import { shouldBoot, runBoot } from './components/boot.js';
 import { cachedBanner } from './components/cache-banner.js';
 import { brandMark } from './components/brand-mark.js';
@@ -123,7 +124,12 @@ export const DEMO_BANNER = 'Demo: a model portfolio, not my holdings. Real US co
 function renderChrome(data) {
   clear(chrome);
   if (data.config?.demo) {
-    chrome.appendChild(text('div', DEMO_BANNER, { class: 'demo-banner', attrs: { role: 'note' } }));
+    // The How it works page is linked here too (demo v2): on a phone the top nav's last links scroll out of sight.
+    chrome.appendChild(el('div', { class: 'demo-banner', attrs: { role: 'note' } }, [
+      text('span', DEMO_BANNER),
+      text('span', ' '),
+      el('a', { class: 'demo-banner-link', attrs: { href: '#/how' }, text: 'How it works' }),
+    ]));
   }
   const now = Date.now();
   const freshness = hasScan(data.scan) ? freshnessOf(data, now) : null;
@@ -162,7 +168,9 @@ function renderChrome(data) {
     navLink('#/scan', 'Scan'),
     navLink('#/state', 'State'),
     navLink('#/settings', 'Settings'),
-  ]);
+    // The demo's How it works page (demo v2): a visitor's first question. The private site has no such link.
+    data.config?.demo ? navLink('#/how', 'How it works') : null,
+  ].filter(Boolean));
   chrome.appendChild(bar);
   const banner = staleBanner(freshness);
   if (banner) chrome.appendChild(banner);
@@ -209,9 +217,16 @@ function renderRoute(data, route) {
     case 'journal-detail':
       renderJournalEntry(app, data, route.params.id);
       return;
+    case 'how':
+      if (data.config?.demo) {
+        renderHow(app);
+        return;
+      }
+      break;
     default:
-      app.appendChild(text('p', `Unknown route: ${location.hash}`, { class: 'muted' }));
+      break;
   }
+  app.appendChild(text('p', `Unknown route: ${location.hash}`, { class: 'muted' }));
 }
 
 /** Service worker kill switch (2026-09-23, the owner): nothing registers sw.js any more, and any registration left on

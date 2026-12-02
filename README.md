@@ -7,9 +7,29 @@ the price levels that would make me act, and what changed since the last market 
 companies and funds, and every price is a real daily close. The position sizes, average costs, cash, trades and
 levels are made up. The real one runs on my own portfolio and stays private.
 
-**[Open the live demo](https://oskar-norborg.github.io/command-center-demo/)** · last published with the closes of 30 Nov 2026
+**[Open the live demo](https://oskar-norborg.github.io/command-center-demo/)** · last published with the closes of 1 Dec 2026
 
-![A walkthrough: the command view, the book over the year, a position page, the watchlist and the journal](screenshots/walkthrough.gif)
+![A walkthrough: the command view with its written summary, the return against VOO and the drawdown, a position page, the watchlist, the journal and How it works](screenshots/walkthrough.gif)
+
+## How it works
+
+![Price fetch, then the scan on GitHub Actions after each US close, then one scan file per close, then the build with its checks, then the static site, which only displays. The owner changes the state only through a pull request whose checks pass; the scan and the build read the state and never write it.](assets/how-it-works.svg)
+
+**What runs when.** After each US close a scan on GitHub Actions fetches the closing prices, labels each one (a
+confirmed close, an intraday print, a last close not yet confirmed, or a failed fetch), compares them with the written
+levels and writes one result file per close. The site is then rebuilt from the state and those files; this demo is
+published about 25 minutes after the close. Every pull request runs validation, more than a thousand tests, the build
+and the demo build with its leak check.
+
+**Safety rules.** Only two jobs can write, each one thing: the scan commits its result files, and the publish job
+pushes the built demo here with a key that reaches this repository alone. The site never writes: it holds no token
+and shows only what was built. The state changes only through a pull request; a never-shrink check refuses any change
+that removes a name from the record of names sold or turned down, and a leak check refuses to publish anything from
+the private book.
+
+**The demo and the real thing.** The demo is a model portfolio on real daily closes; the sizes, costs, trades and
+levels are made up, and news and the phone alert are left out. The private version runs on my own account, behind a
+login. The demo's own [How it works](https://oskar-norborg.github.io/command-center-demo/#/how) page has the details.
 
 ## What it does
 
@@ -31,6 +51,8 @@ levels are made up. The real one runs on my own portfolio and stays private.
   against what the price actually did 90 and 180 days later. Which levels are hit or near, and which positions are over their
   cap, is worked out from those prices by the same rules the private version uses. The levels themselves are model
   choices, re-set at the start of each quarter from that day's close.
+- The book's time-weighted return against VOO since it opened, and its drawdown from each peak, worked out from the
+  same closes when the demo is built, with a short written summary of each close over the brief.
 - Charts drawn from the same closes: the book over time against its largest fund, the distance from each price to
   its levels, and each position's price against its levels.
 
