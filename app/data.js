@@ -29,7 +29,7 @@ async function fetchJson(path) {
   }
 }
 
-/** Loads dist/data/{state,scan,findings,config,last-close,prev-close,history,outcomes,series}.json, and returns.json in a
+/** Loads dist/data/{state,scan,findings,config,last-close,prev-close,history,outcomes,series,discipline}.json, and returns.json in a
  * demo build. Any of them may be null.
  * `outcomes` is the journal's outcome prices, keyed by entry id (scripts/build-findings.js `buildOutcomes`, T4.1).
  * `prevClose` is the close before the one the page's levels come from and `history` the book at every close
@@ -47,14 +47,15 @@ export async function loadData() {
     fetchJson('data/history.json'),
     fetchJson('data/outcomes.json'),
     fetchJson('data/series.json'),
+    fetchJson('data/discipline.json'),
   ]);
-  const [state, scan, findings, config, lastClose, prevClose, history, outcomes, series] = results.map((r) => r.value);
+  const [state, scan, findings, config, lastClose, prevClose, history, outcomes, series, discipline] = results.map((r) => r.value);
   // The time-weighted return and drawdowns (scripts/build-returns.js) exist in demo builds only, so only a demo asks
   // for them: the private site makes no request it knows will fail.
   const returns = config?.demo ? (await fetchJson('data/returns.json')).value : null;
   const cachedDates = results.filter((r) => r.fromCache && r.date).map((r) => Date.parse(r.date)).filter((t) => !Number.isNaN(t));
   const cachedAt = cachedDates.length ? new Date(Math.max(...cachedDates)).toISOString() : null;
-  return { state, scan, findings, config, lastClose, prevClose, history, outcomes, series, returns, cachedAt };
+  return { state, scan, findings, config, lastClose, prevClose, history, outcomes, series, discipline, returns, cachedAt };
 }
 
 /** No scan file, or the run itself failed outright (SPEC.md §5.1). */

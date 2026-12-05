@@ -1,0 +1,66 @@
+{
+  "from": "2025-12-01",
+  "to": "2026-12-04",
+  "closes": 255,
+  "breaches": [
+    {
+      "ticker": "GOOGL",
+      "level_id": "inv",
+      "level_type": "invalidation",
+      "level_price": 298,
+      "close": 291.63,
+      "session": "2026-12-02",
+      "level_since": "2026-10-01",
+      "response": null,
+      "closes_since": 2
+    },
+    {
+      "ticker": "NVDA",
+      "level_id": "inv",
+      "level_type": "invalidation",
+      "level_price": 196,
+      "close": 155.38,
+      "session": "2026-11-24",
+      "level_since": "2026-10-01",
+      "response": null,
+      "closes_since": 7
+    },
+    {
+      "ticker": "GOOGL",
+      "level_id": "inv",
+      "level_type": "invalidation",
+      "level_price": 298,
+      "close": 295.77,
+      "session": "2026-11-13",
+      "level_since": "2026-10-01",
+      "response": null,
+      "closes_since": 14
+    },
+    {
+      "ticker": "NVDA",
+      "level_id": "inv",
+      "level_type": "invalidation",
+      "level_price": 196,
+      "close": 181.6,
+      "session": "2026-11-05",
+      "level_since": "2026-10-01",
+      "response": null,
+      "closes_since": 20
+    },
+    {
+      "ticker": "GOOGL",
+      "level_id": "inv",
+      "level_type": "invalidation",
+      "level_price": 298,
+      "close": 283.82,
+      "session": "2026-10-29",
+      "level_since": "2026-10-01",
+      "response": null,
+      "closes_since": 25
+    }
+  ],
+  "level_rule": "quarter-start",
+  "level_from": "2026-10-01",
+  "before_level": 19,
+  "level_closes": 46
+}

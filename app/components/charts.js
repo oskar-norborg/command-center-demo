@@ -235,11 +235,13 @@ export function rangePicker(ranges, picked, onPick) {
  * @param {{diverging?: boolean, label?: string}} [opts]   `diverging`: bars grow left (red) or right (green) from a
  *   centre line, scaled to the largest size either way; otherwise they grow from the left edge, scaled to the largest
  */
-export function hbarList(rows, { diverging = false, label = '' } = {}) {
-  const max = Math.max(0, ...rows.map((r) => (isNum(r.value) ? Math.abs(r.value) : 0))) || 1;
-  const list = el('ul', { class: `hbar-list${diverging ? ' is-diverging' : ''}`, attrs: label ? { 'aria-label': label } : {} });
+export function hbarList(rows, { diverging = false, label = '', wide = false, max: scaleMax = null } = {}) {
+  // `wide` (2026-12-03): a label column for names longer than a ticker (a fund, a sector). `max`: the value a full bar
+  // stands for, so two lists can share one scale (a share of the book against 100%); by default the largest row.
+  const max = isNum(scaleMax) && scaleMax > 0 ? scaleMax : Math.max(0, ...rows.map((r) => (isNum(r.value) ? Math.abs(r.value) : 0))) || 1;
+  const list = el('ul', { class: `hbar-list${diverging ? ' is-diverging' : ''}${wide ? ' is-wide' : ''}`, attrs: label ? { 'aria-label': label } : {} });
   for (const r of rows) {
-    const size = isNum(r.value) ? (Math.abs(r.value) / max) * (diverging ? 50 : 100) : 0;
+    const size = isNum(r.value) ? Math.min(1, Math.abs(r.value) / max) * (diverging ? 50 : 100) : 0;
     const dir = !isNum(r.value) || r.value === 0 ? '' : r.value > 0 ? 'up' : 'down';
     const style = diverging
       ? (r.value >= 0 ? `left:50%;width:${size.toFixed(2)}%` : `left:${(50 - size).toFixed(2)}%;width:${size.toFixed(2)}%`)

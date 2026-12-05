@@ -18,6 +18,7 @@ import { renderState } from './pages/state.js';
 import { JOURNAL_PLACEHOLDER, renderJournal, renderJournalEntry } from './pages/journal.js';
 import { renderSettings, applyMotionClass, voiceEnabled } from './pages/settings.js';
 import { renderHow } from './pages/how.js';
+import { renderSummary } from './pages/summary.js';
 import { shouldBoot, runBoot } from './components/boot.js';
 import { cachedBanner } from './components/cache-banner.js';
 import { brandMark } from './components/brand-mark.js';
@@ -216,6 +217,9 @@ function renderRoute(data, route) {
       return;
     case 'journal-detail':
       renderJournalEntry(app, data, route.params.id);
+      return;
+    case 'print':
+      renderSummary(app, data);
       return;
     case 'how':
       if (data.config?.demo) {

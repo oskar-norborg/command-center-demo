@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T11:33:19.592Z",
+  "generated_at": "2026-12-05T03:02:02.192Z",
   "state_commit": "demo",
   "portfolio": {
     "schema_version": 1,
@@ -123,6 +123,62 @@
       "account_rules": "Stocks are held in the brokerage account. The IRA holds funds only.\n",
       "never_average_down": []
     },
+    "targets": {
+      "band_pp": 3,
+      "classes": [
+        {
+          "id": "us-core",
+          "label": "US core (VOO)",
+          "target_pct": 30,
+          "band_pp": 5,
+          "members": [
+            "voo"
+          ]
+        },
+        {
+          "id": "growth",
+          "label": "Growth (QQQ)",
+          "target_pct": 10,
+          "members": [
+            "qqq"
+          ]
+        },
+        {
+          "id": "dividend",
+          "label": "Dividend (SCHD)",
+          "target_pct": 10,
+          "members": [
+            "schd"
+          ]
+        },
+        {
+          "id": "bonds",
+          "label": "Bonds (BND)",
+          "target_pct": 15,
+          "members": [
+            "bnd"
+          ]
+        },
+        {
+          "id": "stocks",
+          "label": "Single stocks",
+          "target_pct": 30,
+          "band_pp": 5,
+          "members": [
+            "stocks"
+          ]
+        },
+        {
+          "id": "cash",
+          "label": "Cash",
+          "target_pct": 5,
+          "band_pp": 2,
+          "members": [
+            "cash"
+          ]
+        }
+      ]
+    },
     "sleeve": {
       "name": "Model stock sleeve",
       "inception": "2025-12-01",
@@ -153,36 +209,36 @@
   },
   "marks": {
     "schema_version": 1,
-    "confirmed_current_on": "2026-12-03",
+    "confirmed_current_on": "2026-12-04",
     "cash": {
       "ASK": {
         "nok": 152400.5,
-        "as_of": "2026-12-03"
+        "as_of": "2026-12-04"
       },
       "AF": {
         "nok": 471300.4,
-        "as_of": "2026-12-03"
+        "as_of": "2026-12-04"
       }
     },
     "navs": {
       "voo": {
-        "nav": 679.48,
-        "as_of": "2026-12-03",
+        "nav": 669.37,
+        "as_of": "2026-12-04",
         "status": "manual"
       },
       "qqq": {
-        "nav": 672.16,
-        "as_of": "2026-12-03",
+        "nav": 654.41,
+        "as_of": "2026-12-04",
         "status": "manual"
       },
       "schd": {
-        "nav": 35.59,
-        "as_of": "2026-12-03",
+        "nav": 35.71,
+        "as_of": "2026-12-04",
         "status": "manual"
       },
       "bnd": {
-        "nav": 70.64,
-        "as_of": "2026-12-03",
+        "nav": 70.91,
+        "as_of": "2026-12-04",
         "status": "manual"
       }
     }
@@ -288,6 +344,7 @@
       "currency": "USD",
       "account": "AF",
       "role": "core",
+      "sector": "Information Technology",
       "tax_note": "A sale in the brokerage account is a taxable gain; state the tax cost in any draft order.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -342,6 +399,7 @@
       "currency": "USD",
       "account": "AF",
       "role": "core",
+      "sector": "Consumer Discretionary",
       "tax_note": "A sale in the brokerage account is a taxable gain; state the tax cost in any draft order.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -396,6 +454,7 @@
       "currency": "USD",
       "account": "AF",
       "role": "core",
+      "sector": "Consumer Staples",
       "tax_note": "A sale in the brokerage account is a taxable gain; state the tax cost in any draft order.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -450,6 +509,7 @@
       "currency": "USD",
       "account": "AF",
       "role": "core-active",
+      "sector": "Communication Services",
       "tax_note": "A sale in the brokerage account is a taxable gain; state the tax cost in any draft order.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -504,6 +564,7 @@
       "currency": "USD",
       "account": "AF",
       "role": "core",
+      "sector": "Financials",
       "tax_note": "A sale in the brokerage account is a taxable gain; state the tax cost in any draft order.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -558,6 +619,7 @@
       "currency": "USD",
       "account": "AF",
       "role": "core-active",
+      "sector": "Information Technology",
       "tax_note": "A sale in the brokerage account is a taxable gain; state the tax cost in any draft order.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -592,6 +654,7 @@
       "exchange": "NYSE",
       "currency": "USD",
       "role": "tactical",
+      "sector": "Consumer Discretionary",
       "tax_note": "A purchase is not a tax event.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -641,6 +704,7 @@
       "exchange": "NYSE",
       "currency": "USD",
       "role": "tactical",
+      "sector": "Consumer Staples",
       "tax_note": "A purchase is not a tax event.",
       "news_priority": "normal",
       "move_threshold_pct": 20,
@@ -690,6 +754,7 @@
       "exchange": "NYSE",
       "currency": "USD",
       "role": "tactical",
+      "sector": "Energy",
       "tax_note": "A purchase is not a tax event.",
       "news_priority": "normal",
       "move_threshold_pct": 20,

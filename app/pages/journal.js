@@ -3,9 +3,10 @@
 // `buildOutcomes`), worked out at build time from the published close scans; the page never computes a price and the
 // journal files never hold one. A price that is not a confirmed close is shown with ≈ and its basis, as everywhere else.
 import { el, text, clear } from '../dom.js';
-import { shortDate, todayEt } from '../data.js';
+import { dateLabeller, shortDate, todayEt } from '../data.js';
 import { journalLine } from '../lib/journal.js';
 import { scorecard } from '../lib/scorecard.js';
+import { disciplineSummary, RESPONSE_WORDS } from '../lib/discipline.js';
 
 /** Shown when data/journal/ is empty (kept word for word from the placeholder the route had before T4.1). */
 export const JOURNAL_PLACEHOLDER = 'No journal entries yet. Trades and holds appear here once a /log-trade pull request is merged.';
@@ -19,7 +20,7 @@ function sortedEntries(journal) {
 }
 
 /** The first line of the reasoning section, as plain text (the section is the build's sanitised HTML). */
-function firstLine(html) {
+export function firstLine(html) {
   if (!html) return '';
   const holder = document.createElement('div');
   holder.innerHTML = html;
@@ -117,7 +118,68 @@ export function scorecardPanel(entries, outcomes, today) {
   return panel;
 }
 
-export function renderJournal(container, { state, outcomes }, nowMs = Date.now()) {
+/**
+ * The caption's sentence on when a level starts to count (the owner 2026-12-03): a breach counts only from the date its
+ * level existed. Empty for a discipline.json from before the rule.
+ */
+export function levelRuleText(d, day = (x) => x) {
+  const left = d?.before_level ? ` ${d.before_level} earlier close${d.before_level === 1 ? '' : 's'} through a level from before it existed ${d.before_level === 1 ? 'is' : 'are'} left out.` : '';
+  if (d?.level_rule === 'quarter-start') return `A level counts only from the day it existed: this model's levels are re-set each quarter (level-bands.yaml), so only closes from ${day(d.level_from)} count.${left}`;
+  if (d?.level_rule === 'first-seen') return `A level counts only from the day it existed: the earlier of the day git first saw it in the position's file and the position's first buy or opening entry.${left}`;
+  return '';
+}
+
+/** The newest breaches the panel lists before folding the rest behind a summary line. */
+export const DISCIPLINE_ROWS_SHOWN = 10;
+
+/**
+ * The discipline record under the scorecard (overnight 2026-12-03, SPEC.md §5.6b): each breach of an exit or
+ * invalidation level in the published close scans, and the sell, trim or hold entry that followed it, with how many
+ * closes later. Every figure is the build's (scripts/build-discipline.js). Null without discipline.json or closes.
+ */
+export function disciplinePanel(discipline, state) {
+  if (!discipline || !Array.isArray(discipline.breaches) || !discipline.closes) return null;
+  const panel = el('section', { class: 'panel journal-discipline' }, [text('h2', 'Exit-level breaches')]);
+  const s = disciplineSummary(discipline);
+  const day = dateLabeller(discipline.from, discipline.to);   // the demo adds the year when the closes span two
+  // The demo's levels all start at the quarter (levelRuleText): the span is the closes since then, not the whole year.
+  const from = discipline.level_from && typeof discipline.level_closes === 'number' ? discipline.level_from : discipline.from;
+  const n = from === discipline.from ? discipline.closes : discipline.level_closes;
+  const span = `${n} close${n === 1 ? '' : 's'} (${day(from)} to ${day(discipline.to)})`;
+  if (!s.total) {
+    panel.appendChild(text('p', `No exit or invalidation level was breached in the ${span} this build has. ${levelRuleText(discipline, day)}`.trim(), { class: 'muted' }));
+    return panel;
+  }
+  const lag = s.min === null ? '' : s.min === s.max ? ` The entry came ${s.min} close${s.min === 1 ? '' : 's'} later.` : ` The entry came ${s.min} to ${s.max} closes later (median ${s.median}).`;
+  panel.appendChild(text('p', `${s.total} breach${s.total === 1 ? '' : 'es'} of an exit or invalidation level in ${span}: ${s.sold} followed by a sell or trim entry, ${s.held} by a hold entry, ${s.none} with neither.${lag}`, { class: s.none ? 'amber' : 'muted' }));
+  const level = (b) => `${b.level_type} ${b.level_price ?? b.level_id}`;
+  const newTable = () => {
+    const t = el('table', { class: 'grid discipline-grid' });
+    t.appendChild(el('tr', {}, ['Name · level', 'First close through', 'Followed by', 'Closes later'].map((h) => text('th', h, { attrs: { scope: 'col' } }))));
+    return t;
+  };
+  const table = newTable();
+  const older = newTable();
+  discipline.breaches.forEach((b, i) => {
+    const known = state?.journal?.[b.response?.id];
+    const follow = b.response
+      ? el('td', {}, [known ? el('a', { attrs: { href: `#/journal/${encodeURIComponent(b.response.id)}` }, text: `${RESPONSE_WORDS[b.response.action] ?? b.response.action}, ${day(b.response.date)}` }) : text('span', `${RESPONSE_WORDS[b.response.action] ?? b.response.action}, ${day(b.response.date)}`)])
+      : text('td', 'neither', { class: 'amber' });
+    (i < DISCIPLINE_ROWS_SHOWN ? table : older).appendChild(el('tr', {}, [
+      el('th', { attrs: { scope: 'row' } }, [text('span', b.ticker), text('span', level(b), { class: 'discipline-level muted' })]),
+      el('td', {}, [text('span', day(b.session)), typeof b.close === 'number' ? text('span', `close ${b.close}`, { class: 'discipline-level muted' }) : null].filter(Boolean)),
+      follow,
+      text('td', b.response ? String(b.response.closes_later) : `— (${b.closes_since} since)`),
+    ]));
+  });
+  panel.appendChild(el('div', { class: 'grid-scroll' }, [table]));
+  const rest = discipline.breaches.length - DISCIPLINE_ROWS_SHOWN;
+  if (rest > 0) panel.appendChild(el('details', { class: 'discipline-older' }, [el('summary', {}, [text('span', `${rest} older breach${rest === 1 ? '' : 'es'}`)]), el('div', { class: 'grid-scroll' }, [older])]));
+  panel.appendChild(text('p', `A breach is the first close at or through an exit or invalidation level, from the published close scans. ${levelRuleText(discipline, day)} What followed is the first sell, trim or hold entry on that name dated on or after that close and before the same level's next breach; "closes later" counts the closes after the breach up to the entry's date (0: the same day). "Neither" means no such entry was logged: a record, not a grade.`, { class: 'muted' }));
+  return panel;
+}
+
+export function renderJournal(container, { state, outcomes, discipline }, nowMs = Date.now()) {
   clear(container);
   container.appendChild(text('h1', 'Journal'));
   const entries = sortedEntries(state?.journal);
@@ -128,6 +190,8 @@ export function renderJournal(container, { state, outcomes }, nowMs = Date.now()
   const today = todayEt(nowMs);
   const card = scorecardPanel(entries.filter((e) => e.action !== 'opening'), outcomes, today);
   if (card) container.appendChild(card);
+  const record = disciplinePanel(discipline, state);
+  if (record) container.appendChild(record);
   const list = el('ul', { class: 'journal-list' });
   for (const entry of entries) list.appendChild(entryItem(entry, outcomes?.[entry.id] ?? null, today));
   container.appendChild(list);

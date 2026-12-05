@@ -9,6 +9,7 @@ import { ageChecks, reviewDue, sortHousekeeping } from '../../lib/housekeeping.j
 import { acct as acctName, ccy } from '../../lib/base-currency.js';
 import { visualsOn } from '../components/charts.js';
 import { allocationPanel, attributionPanel, riskPanel, bookChartPanel, dividendIncomePanel, drawdownPanel, levelTracksPanel, returnChartPanel } from './visuals.js';
+import { concentrationPanel, stopRiskPanel, targetsPanel, taxPanel } from './book-panels.js';
 import { bookBasisText, dayChangeExcludedText, unconfirmedPricesText } from '../../lib/values.js';
 import { alertCard } from '../components/alert-card.js';
 import { priceCell } from '../components/quote-price.js';
@@ -447,6 +448,8 @@ function bookPanel({ state, scan, history }) {
   p.appendChild(el('div', { class: 'ring-row ring-row-small' }, [techRing, text('p', `Tech exposure: ${approx}${b.tech_pct}% of book (${basis}; cap ${b.tech_cap_pct}%)`, { class: 'muted' })]));
   const hist = historyLine(history);
   if (hist) p.appendChild(hist);
+  // The one-page summary for printing (overnight 2026-12-03, pages/summary.js).
+  p.appendChild(el('p', { class: 'book-print-link' }, [el('a', { attrs: { href: '#/print' }, text: 'Printable one-page summary' })]));
   return p;
 }
 
@@ -847,6 +850,14 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
       ...(demo ? [] : [[bookChartPanel(data), 'main']]), [levelTracksPanel(data), 'main'],
     ].filter(([panel]) => panel)
     : [];
+  // Book panels for both builds (overnight 2026-12-03, pages/book-panels.js): always shown, not behind the visuals
+  // switch, since they are figures in text. Risk to stop follows the holdings it is worked out from.
+  // The tax view follows: the same holdings, by account kind.
+  const bookPanels = [[stopRiskPanel(data), 'main'], [taxPanel(data), 'main']].filter(([panel]) => panel);
+  // Concentration and exposure: in the rail from 900px, under the Book panel whose allocation it breaks down further. On a
+  // phone it comes after the holdings, so the holdings keep their place right under the Book panel.
+  // Targets and drift follow it: the same book, against the plan.
+  const railPanels = [[concentrationPanel(data), 'rail'], [targetsPanel(data), 'rail']].filter(([panel]) => panel);
   // The written summary (demo v2) sits over the brief, behind the same switch.
   const summary = visualsOn(data.config) ? summaryPanel(data, ctx) : null;
   splitLayout(container, [
@@ -854,6 +865,8 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
     [brief.panel, 'main'],
     [bookPanel(data), 'rail'],
     [holdings, 'main'],
+    ...bookPanels,
+    ...railPanels,
     ...visuals,
     ...(standing ? [[standing, 'rail']] : []),
     [comingUpPanel(data), 'rail'],
@@ -861,7 +874,7 @@ export function renderCommand(container, data, { triggerFilter = null, onClearTr
   ]);
   // The page title is visually hidden, so the rail starts level with the brief (splitLayout reserves row 1 for it).
   const rail = container.querySelector(':scope > .layout-rail');
-  const mainCount = 2 + visuals.filter(([, slot]) => slot === 'main').length + (summary ? 1 : 0);
+  const mainCount = 2 + [...bookPanels, ...visuals].filter(([, slot]) => slot === 'main').length + (summary ? 1 : 0);
   container.style.gridTemplateRows = `repeat(${mainCount}, auto) 1fr`;
   if (rail) rail.style.gridRow = `1 / span ${mainCount + 1}`;
   const pulsing = pulseBudget(ctx.pulse);
