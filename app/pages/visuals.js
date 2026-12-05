@@ -9,6 +9,7 @@ import { dateLabeller, money, priceFigure, shortDate } from '../data.js';
 import { ccy } from '../../lib/base-currency.js';
 import { changeFromFirst, eventList, hbarList, levelTrack, lineChart, rangePicker } from '../components/charts.js';
 import { MOVE_STEPS, treemap } from '../components/treemap.js';
+import { COMPARE_MAX, compareCaption, compareEligibility, compareLine } from '../lib/compare.js';
 
 const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 const signedPct = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}%`;
@@ -17,6 +18,64 @@ const panel = (title, note) => el('section', { class: 'panel visual-panel' }, [
 ]);
 
 const RANGES = [{ label: '10 closes', count: 10 }, { label: '30', count: 30 }, { label: 'All', count: Infinity }];
+
+// --- Compare (SPEC.md §5.14, 2026-12-04) -------------------------------------------------------------------------
+// A row of chips under the main chart's range picker, one per held stock (funds are not positions and have none). Up to
+// two picked stocks each add a dashed line: the stock's price change from the first close in the range with a price
+// (lib/compare.js), lined up by session date, with gaps where series.json has no price. The picks live as long as the
+// panel (they survive a range change) and are not stored.
+
+/**
+ * @param {object} state   state.json
+ * @param {object} series  series.json
+ * @returns {{render: (sessions: string[], redraw: (focus?: string) => void) => {node: HTMLElement|null, lines: object[], captions: HTMLElement[], summary: string}}}
+ */
+export function compareControls(state, series) {
+  const tickers = Object.keys(state?.positions ?? {}).sort((a, b) => a.localeCompare(b, 'en'));
+  let picks = [];
+  return {
+    render(sessions, redraw) {
+      if (!tickers.length) return { node: null, lines: [], captions: [], summary: '' };
+      const elig = Object.fromEntries(tickers.map((t) => [t, compareEligibility(sessions, series, t)]));
+      // A pick with fewer than two prices in the new range is dropped; the others stay.
+      picks = picks.filter((t) => elig[t]?.ok);
+      const node = el('div', { class: 'chart-compare', attrs: { role: 'group', 'aria-label': `Compare a held stock's price (up to ${COMPARE_MAX})` } }, [
+        text('span', `Compare a stock's price · up to ${COMPARE_MAX}`, { class: 'chart-compare-h', attrs: { 'aria-hidden': 'true' } }),
+      ]);
+      for (const t of tickers) {
+        const at = picks.indexOf(t);
+        const on = at >= 0;
+        const full = !on && picks.length >= COMPARE_MAX;
+        const b = text('button', t, { class: `chart-chip${on ? ` is-on ${at === 0 ? 'is-c' : 'is-d'}` : ''}`, attrs: { type: 'button', 'aria-pressed': String(on), 'data-ticker': t } });
+        if (!elig[t].ok) { b.disabled = true; b.title = elig[t].reason; }
+        else if (full) { b.disabled = true; b.title = `${COMPARE_MAX} stocks already compared: take one off first`; }
+        b.addEventListener('click', () => {
+          picks = on ? picks.filter((x) => x !== t) : [...picks, t].slice(0, COMPARE_MAX);
+          redraw(t);
+        });
+        node.appendChild(b);
+      }
+      const lines = [];
+      const words = [];
+      picks.forEach((t, i) => {
+        const line = compareLine(sessions, series, t);
+        lines.push({ name: `${t} price`, values: line.values, cls: i === 0 ? 'is-c' : 'is-d' });
+        const last = line.values.filter(isNum).at(-1);
+        const gaps = line.values.length - line.count;
+        words.push(`${t} price ${isNum(last) ? signedPct(last) : '—'} from its first close in the range${gaps ? `, ${gaps} close${gaps === 1 ? '' : 's'} with no price left as a gap` : ''}`);
+      });
+      const captions = picks.map((t) => text('p', compareCaption(t), { class: 'muted chart-caption chart-compare-note' }));
+      return { node, lines, captions, summary: words.length ? ` Compared, dashed: ${words.join('; ')}; price change only, no dividends.` : '' };
+    },
+  };
+}
+
+/** After a redraw from a chip, focus goes back to that chip (the body was rebuilt). */
+const refocus = (body, ticker) => {
+  if (!ticker) return;
+  const chip = [...body.querySelectorAll('.chart-chip')].find((b) => b.dataset.ticker === ticker);
+  if (chip && !chip.disabled) chip.focus();
+};
 
 /** The fund with the largest value in the newest scan: the book's own yardstick. */
 function yardstick(state, scan) {
@@ -36,26 +95,33 @@ export function bookChartPanel({ history, series, state, scan }) {
   const bench = yardstick(state, scan);
   const navBySession = new Map((series?.sessions ?? []).map((s, i) => [s, series.navs?.[bench?.id]?.[i] ?? null]));
   const body = el('div', { class: 'visual-body' });
-  const draw = (count) => {
+  const compare = compareControls(state, series);
+  let shown = history.length > 30 ? 30 : Infinity;
+  const draw = (count, focusTicker = null) => {
+    shown = count;
     while (body.firstChild) body.removeChild(body.firstChild);
     const rows = Number.isFinite(count) ? history.slice(-count) : history;
     const book = changeFromFirst(rows.map((r) => r.total_nok));
     const lines = [{ name: 'Book', values: book, cls: 'is-a' }];
     const fundRaw = rows.map((r) => navBySession.get(r.session) ?? null);
     if (bench && fundRaw.filter(isNum).length >= 2) lines.push({ name: bench.name, values: changeFromFirst(fundRaw), cls: 'is-b' });
+    const fundLast = lines[1]?.values.filter(isNum).at(-1);
+    const cmp = compare.render(rows.map((r) => r.session), (t) => draw(shown, t));
     const first = rows[0];
     const last = rows.at(-1);
     const lastBook = book.at(-1);
-    const summary = `Book value from ${shortDate(first.session)} to ${shortDate(last.session)}: ${money(first.total_nok)} to ${money(last.total_nok)} ${ccy()}.`;
-    body.appendChild(rangePicker(RANGES.filter((r) => !Number.isFinite(r.count) || r.count < history.length), count, draw));
-    body.appendChild(lineChart({ labels: rows.map((r) => shortDate(r.session)), lines, format: signedPct, summary, height: 190 }));
-    const fundLast = lines[1]?.values.filter(isNum).at(-1);
+    const summary = `Book value from ${shortDate(first.session)} to ${shortDate(last.session)}: ${money(first.total_nok)} to ${money(last.total_nok)} ${ccy()}.${cmp.summary}`;
+    body.appendChild(rangePicker(RANGES.filter((r) => !Number.isFinite(r.count) || r.count < history.length), count, (c) => draw(c)));
+    if (cmp.node) body.appendChild(cmp.node);
+    body.appendChild(lineChart({ labels: rows.map((r) => shortDate(r.session)), lines: [...lines, ...cmp.lines], format: signedPct, summary, height: 190 }));
     body.appendChild(text('p',
       `Book ${money(first.total_nok)} → ${money(last.total_nok)} ${ccy()} over ${rows.length} closes (${isNum(lastBook) ? signedPct(lastBook) : '—'})`
       + `${isNum(fundLast) ? `; ${bench.name} ${signedPct(fundLast)} over the same closes` : ''}. `
       + 'The book line includes money moved in or out, so it is not a return.', { class: 'muted chart-caption' }));
+    for (const c of cmp.captions) body.appendChild(c);
+    refocus(body, focusTicker);
   };
-  draw(history.length > 30 ? 30 : Infinity);
+  draw(shown);
   p.appendChild(body);
   return p;
 }
@@ -86,20 +152,25 @@ function usableReturns(r) {
  * Command view: the book's time-weighted return against the benchmark (VOO in the demo), from inception, with a range
  * picker. Each range's lines and end figures are the build's own. Null without returns.json.
  */
-export function returnChartPanel({ returns }) {
+export function returnChartPanel({ returns, state, series }) {
   if (!usableReturns(returns)) return null;
   const bench = returns.benchmark.short;
   const total = returns.total_return === true;
   const p = panel(`Return vs ${bench}`, total ? 'total return, time-weighted' : 'time-weighted');
   p.classList.add('perf-panel');
   const body = el('div', { class: 'visual-body' });
-  const draw = (id) => {
+  const compare = compareControls(state, series);
+  let shownId = 'all';
+  const draw = (id, focusTicker = null) => {
+    shownId = id;
     while (body.firstChild) body.removeChild(body.firstChild);
     const range = returns.ranges.find((r) => r.id === id) ?? returns.ranges.at(-1);
     const sessions = returns.sessions.slice(range.start);
     const from = sessions[0];
     const to = sessions.at(-1);
-    body.appendChild(rangePicker(returns.ranges.map((r) => ({ label: r.label, count: r.id })), range.id, draw));
+    const cmp = compare.render(sessions, (t) => draw(shownId, t));
+    body.appendChild(rangePicker(returns.ranges.map((r) => ({ label: r.label, count: r.id })), range.id, (r) => draw(r)));
+    if (cmp.node) body.appendChild(cmp.node);
     body.appendChild(el('div', { class: 'perf-stats' }, [
       stat('Book', signedPct2(range.book_pct), signCls(range.book_pct)),
       stat(bench, signedPct2(range.bench_pct), signCls(range.bench_pct)),
@@ -118,8 +189,8 @@ export function returnChartPanel({ returns }) {
     }));
     const chart = lineChart({
       labels: sessions.map(day),
-      lines: [{ name: 'Book', values: range.book, cls: 'is-a' }, { name: bench, values: range.bench, cls: 'is-b' }],
-      format: signedPct, summary: `${summary}${trades.length ? ` ${trades.length} trade${trades.length === 1 ? '' : 's'} marked, listed under the chart.` : ''}`, height: 210, events,
+      lines: [{ name: 'Book', values: range.book, cls: 'is-a' }, { name: bench, values: range.bench, cls: 'is-b' }, ...cmp.lines],
+      format: signedPct, summary: `${summary}${trades.length ? ` ${trades.length} trade${trades.length === 1 ? '' : 's'} marked, listed under the chart.` : ''}${cmp.summary}`, height: 210, events,
     });
     body.appendChild(chart);
     const list = eventList(chart, events, 'Trades in this range');
@@ -128,6 +199,8 @@ export function returnChartPanel({ returns }) {
     const approx = (returns.approximate_sessions ?? []).filter((d) => d >= from).length;
     body.appendChild(text('p', `${opening}: the book ${signedPct2(range.book_pct)}, ${bench} ${signedPct2(range.bench_pct)}, ${ppWords(range.excess_pp, bench)}. `
       + `${returns.basis ?? ''}${approx ? ` ${approx} close${approx === 1 ? '' : 's'} had a holding with no price and count${approx === 1 ? 's' : ''} it flat (≈).` : ''}`, { class: 'muted chart-caption' }));
+    for (const c of cmp.captions) body.appendChild(c);
+    refocus(body, focusTicker);
   };
   draw('all');
   p.appendChild(body);
@@ -256,7 +329,7 @@ const listOf = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join('
  * its move on the day, cash its own tile. Every figure is the build's (scripts/build-returns.js `allocationOf`). Null
  * without it.
  */
-export function allocationPanel({ returns }) {
+export function allocationPanel({ returns, state }) {
   const a = returns?.allocation;
   if (!a || !Array.isArray(a.items) || !a.items.length) return null;
   const cur = ccy();
@@ -267,7 +340,9 @@ export function allocationPanel({ returns }) {
   const down = a.items.filter((t) => isNum(t.day_pct) && t.day_pct <= -0.5).length;
   const summary = `The book at the ${dayYear(a.session)} close as tiles sized by share: ${a.items.slice(0, 3).map((t) => `${t.label} ${t.weight_pct.toFixed(1)}%`).join(', ')}, and ${a.items.length - 3} more; cash ${a.cash_pct.toFixed(1)}%. ${up} up and ${down} down by half a percent or more on the day.`;
   const body = el('div', { class: 'visual-body' });
-  body.appendChild(treemap({ tiles, currency: cur, summary }));
+  // A selected stock's readout links to its dossier (SPEC.md §5.14); a fund or cash has no page and gets none.
+  const hrefFor = (t) => (t.kind === 'position' && state?.positions?.[t.key] ? `#/p/${encodeURIComponent(t.key)}` : null);
+  body.appendChild(treemap({ tiles, currency: cur, summary, hrefFor }));
   body.appendChild(el('div', { class: 'tm-legend', attrs: { 'aria-hidden': 'true' } }, [
     text('span', 'Day', { class: 'tm-legend-h' }),
     ...MOVE_STEPS.map(([step, label]) => el('span', { class: 'tm-key' }, [el('i', { class: `tm-swatch ${step}` }), label ? text('span', label) : null].filter(Boolean))),

@@ -12,6 +12,8 @@ import { allocationPanel, attributionPanel, riskPanel, bookChartPanel, dividendI
 import { concentrationPanel, stopRiskPanel, targetsPanel, taxPanel } from './book-panels.js';
 import { bookBasisText, dayChangeExcludedText, unconfirmedPricesText } from '../../lib/values.js';
 import { alertCard } from '../components/alert-card.js';
+import { tickerLink } from '../components/ticker-link.js';
+import { DEFAULT_SORT, SORT_COLUMNS, nextSort, parseSort, serializeSort, sortAnnouncement, sortButtonLabel, sortChoices, sortHoldings } from '../lib/holdings-sort.js';
 import { priceCell } from '../components/quote-price.js';
 import { ring } from '../components/ring.js';
 import { ringGauge, gaugeSizeForViewport } from '../components/ring-gauge.js';
@@ -39,10 +41,6 @@ const ET_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', 
 const etTime = (iso) => `${ET_HM.format(new Date(iso))} ET`;
 const etDate = (iso) => ET_DAY.format(new Date(iso));
 
-function tickerLink(ticker, state, cls = 'ticker-link') {
-  const href = state?.positions?.[ticker] ? `#/p/${encodeURIComponent(ticker)}` : state?.watchlist?.[ticker] ? `#/w/${encodeURIComponent(ticker)}` : null;
-  return href ? el('a', { class: cls, attrs: { href }, text: ticker }) : text('span', ticker, { class: cls });
-}
 
 // --- status dot (§5.3) -------------------------------------------------------------------------------------------
 
@@ -559,6 +557,38 @@ function navRange(first, last) {
   return a.split(' ')[1] === b.split(' ')[1] ? `${a.split(' ')[0]}–${b}` : `${a}–${b}`;
 }
 
+const SORT_STORE_KEY = 'cc-holdings-sort';
+const SORT_CELL = { name: 'hold-tk', value: 'hold-val', price: 'hold-px', day: 'hold-chg', pnl: 'hold-pnl' };
+
+/** The stored Holdings order, or the default (value, largest first) when there is none or it is not one we know. */
+export function storedSort() {
+  try {
+    return parseSort(globalThis.localStorage?.getItem(SORT_STORE_KEY));
+  } catch {
+    return { ...DEFAULT_SORT };
+  }
+}
+
+function storeSort(sort) {
+  try {
+    globalThis.localStorage?.setItem(SORT_STORE_KEY, serializeSort(sort));
+  } catch {
+    // Storage can be off (private mode); the order then lasts for this page only.
+  }
+}
+
+/**
+ * What each sortable column holds for a holding, as the row shows it: the scan's value in the base currency and P&L
+ * against GAV in percent, the price and day move only when the row shows a price. Null where the row shows none.
+ */
+export function sortFigures(ticker, scan) {
+  const sp = hasScan(scan) ? scan.positions?.[ticker] : null;
+  const view = quoteView(scan, ticker);
+  const priced = view.kind === 'price';
+  const num = (n) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
+  return { ticker, value: num(sp?.value_nok), price: priced ? num(view.price) : null, day: priced ? num(view.change_pct) : null, pnl: num(sp?.pnl_pct) };
+}
+
 function holdingsPanel({ state, scan, lastClose }, ctx) {
   const p = panel('Holdings', { cls: 'holdings', note: `value · P&L against GAV, ${ccy()}` });
   const tickers = Object.keys(state?.positions ?? {});
@@ -567,12 +597,46 @@ function holdingsPanel({ state, scan, lastClose }, ctx) {
     return p;
   }
   const levels = levelScan(scan, lastClose);
-  p.appendChild(el('div', { class: 'hold-row hold-head', attrs: { 'aria-hidden': 'true' } }, [
-    text('div', 'Name', { class: 'hold-tk' }), text('div', 'Value', { class: 'hold-val' }), text('div', 'Price', { class: 'hold-px' }),
-    text('div', 'Day', { class: 'hold-chg' }), text('div', 'P&L against GAV', { class: 'hold-pnl' }),
-  ]));
-  const value = (t) => (hasScan(scan) ? scan.positions?.[t]?.value_nok ?? -1 : 0);
-  for (const t of tickers.sort((a, b) => value(b) - value(a) || a.localeCompare(b))) p.appendChild(holdingRow(t, state, scan, levels, ctx));
+  // Sortable (SPEC.md §5.14): the header cells are sort buttons from 900px; a phone, which hides the header row, gets a
+  // "Sort by" select with the same state. The choice is kept in this browser; the order is lib/holdings-sort.js's.
+  let sort = storedSort();
+  const figures = tickers.map((t) => sortFigures(t, scan));
+  // Not a table (the holding rows are not table rows), so no table roles: each header cell is a plain button whose
+  // name says its state (aria-pressed on the active column), and a polite line announces each new order.
+  const head = el('div', { class: 'hold-row hold-head' });
+  const headButtons = SORT_COLUMNS.map((c) => {
+    const b = el('button', { class: 'hold-sort-btn', attrs: { type: 'button', 'data-sort': c.key } }, [text('span', c.label), el('span', { class: 'hold-sort-arrow', attrs: { 'aria-hidden': 'true' } })]);
+    b.addEventListener('click', () => apply(nextSort(sort, c.key), true));
+    head.appendChild(el('div', { class: SORT_CELL[c.key] }, [b]));
+    return b;
+  });
+  const select = el('select', { class: 'hold-sort-select', attrs: { 'aria-label': 'Sort holdings by' } }, sortChoices().map((o) => el('option', { attrs: { value: o.value }, text: o.label })));
+  select.addEventListener('change', () => apply(parseSort(select.value), true));
+  const announce = el('p', { class: 'visually-hidden hold-sort-status', attrs: { 'aria-live': 'polite' } });
+  p.appendChild(el('label', { class: 'hold-sort-phone' }, [text('span', 'Sort by'), select]));
+  p.appendChild(head);
+  p.appendChild(announce);
+  const list = el('div', { class: 'hold-list' });
+  // Built in the default order, so the pulse budget sees the rows in the same order as before sorting existed.
+  const rows = new Map(sortHoldings(figures, DEFAULT_SORT).map((f) => [f.ticker, holdingRow(f.ticker, state, scan, levels, ctx)]));
+  p.appendChild(list);
+  function apply(next, changed = false) {
+    sort = next;
+    if (changed) storeSort(sort);
+    for (const f of sortHoldings(figures, sort)) list.appendChild(rows.get(f.ticker));
+    headButtons.forEach((b, i) => {
+      const key = SORT_COLUMNS[i].key;
+      const on = sort.key === key;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', sortButtonLabel(sort, key));
+      b.classList.toggle('is-on', on);
+      b.querySelector('.hold-sort-arrow').textContent = on ? (sort.dir === 'asc' ? '↑' : '↓') : '';
+    });
+    select.value = serializeSort(sort);
+    // Announced only after a change, not on the first draw.
+    if (changed) announce.textContent = sortAnnouncement(sort);
+  }
+  apply(sort);
   if (hasScan(scan)) {
     const b = scan.book;
     const approx = b.approximate ? '≈' : '';

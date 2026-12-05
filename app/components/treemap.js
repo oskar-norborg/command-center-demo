@@ -123,12 +123,19 @@ export const mapHeight = (width) => Math.round(width < 600 ? Math.max(300, width
  * @param {{tiles: {key: string, label: string, kind: 'position'|'fund'|'cash', value: number, weight_pct: number,
  *   day_pct: number|null}[], currency?: string, summary: string, fallbackWidth?: number}} args
  */
-export function treemap({ tiles, currency = '', summary, fallbackWidth = 340 }) {
+export function treemap({ tiles, currency = '', summary, fallbackWidth = 340, hrefFor = null }) {
   const holder = el('div', { class: 'tm-map' });
   const readout = text('p', 'Tap, hover or focus a tile for its figures.', { class: 'tm-readout', attrs: { 'aria-live': 'polite' } });
   let selected = null;
+  let pinned = false;
   let drawnWidth = 0;
-  const say = (t) => { readout.textContent = tileWords(t, { currency }); };
+  // Selecting a tile only shows its figures (a tap on a phone must not navigate); a stock's readout adds a link to its
+  // dossier (SPEC.md §5.14), which `hrefFor` gives, or null for a fund or cash.
+  const say = (t) => {
+    readout.textContent = tileWords(t, { currency });
+    const href = typeof hrefFor === 'function' ? hrefFor(t) : null;
+    if (href) readout.appendChild(el('a', { class: 'tm-open', attrs: { href }, text: `Open ${t.label} →` }));
+  };
 
   const draw = (width) => {
     width = Math.max(240, Math.round(width));
@@ -166,9 +173,11 @@ export function treemap({ tiles, currency = '', summary, fallbackWidth = 340 }) 
         g.classList.add('is-on');
         say(t);
       };
-      g.addEventListener('click', pick);
+      // A click or tap pins the selection, so a mouse can travel to the readout's link across other tiles; hover
+      // selects again once the pointer leaves the map (2026-12-04).
+      g.addEventListener('click', () => { pinned = true; pick(); });
       g.addEventListener('focus', pick);
-      g.addEventListener('mouseenter', pick);
+      g.addEventListener('mouseenter', () => { if (!pinned) pick(); });
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { pick(); e.preventDefault(); } });
       root.appendChild(g);
     }
@@ -176,6 +185,8 @@ export function treemap({ tiles, currency = '', summary, fallbackWidth = 340 }) 
   };
 
   draw(fallbackWidth);
+  // Leaving the map keeps the selection (no tile is entered on the way out) and lets hover select again next time.
+  holder.addEventListener('mouseleave', () => { pinned = false; });
   const wrap = el('div', { class: 'tm' }, [holder, readout]);
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver((entries) => {

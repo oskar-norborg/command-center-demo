@@ -231,7 +231,7 @@ export function rangePicker(ranges, picked, onPick) {
 /**
  * A list of horizontal bars, one row per item, in the order given (demo v3: dividend income, return attribution).
  * Each row is plain text a screen reader reads in full (name, figure, note); the bar itself is decoration.
- * @param {{label: string, value: number, text: string, note?: string}[]} rows
+ * @param {{label: string, value: number, text: string, note?: string|Node[], href?: string}[]} rows
  * @param {{diverging?: boolean, label?: string}} [opts]   `diverging`: bars grow left (red) or right (green) from a
  *   centre line, scaled to the largest size either way; otherwise they grow from the left edge, scaled to the largest
  */
@@ -247,10 +247,12 @@ export function hbarList(rows, { diverging = false, label = '', wide = false, ma
       ? (r.value >= 0 ? `left:50%;width:${size.toFixed(2)}%` : `left:${(50 - size).toFixed(2)}%;width:${size.toFixed(2)}%`)
       : `left:0;width:${size.toFixed(2)}%`;
     list.appendChild(el('li', { class: 'hbar-row' }, [
-      text('span', r.label, { class: 'hbar-label' }),
+      // `href` (2026-12-04): a stock's label links to its dossier; a fund or cash label stays text.
+      r.href ? el('span', { class: 'hbar-label' }, [el('a', { attrs: { href: r.href }, text: r.label })]) : text('span', r.label, { class: 'hbar-label' }),
       el('span', { class: 'hbar-track', attrs: { 'aria-hidden': 'true' } }, [el('span', { class: `hbar-bar ${dir}`, attrs: { style } })]),
       text('span', r.text, { class: `hbar-value ${diverging ? dir : ''}`.trim() }),
-      r.note ? text('span', r.note, { class: 'hbar-note' }) : null,
+      // A note is text, or nodes (a list of tickers as links).
+      r.note ? (typeof r.note === 'string' ? text('span', r.note, { class: 'hbar-note' }) : el('span', { class: 'hbar-note' }, [r.note].flat())) : null,
     ].filter(Boolean)));
   }
   return list;

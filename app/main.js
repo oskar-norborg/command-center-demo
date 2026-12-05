@@ -23,6 +23,7 @@ import { shouldBoot, runBoot } from './components/boot.js';
 import { cachedBanner } from './components/cache-banner.js';
 import { brandMark } from './components/brand-mark.js';
 import { micButton, voiceSupported } from './components/mic.js';
+import { installJumpSearch, searchButton } from './components/jump-search.js';
 
 const app = document.getElementById('app');
 const chrome = document.getElementById('chrome');
@@ -152,6 +153,8 @@ function renderChrome(data) {
     text('span', lastScanText(data.scan, freshness?.age), { class: `last-scan ${freshness?.overdue ? 'stale' : 'muted'}` }),
     ...statusPills(data.scan, freshness),
     freshnessPill(data.state, now),
+    // Jump search (SPEC.md §5.14): the button is the way in on a phone; a keyboard also has Cmd/Ctrl+K and "/".
+    searchButton(() => installJumpSearch(data).open()),
   ]);
   // Segmented nav, filled active state (docs/phase3-visual-plan.md §3.3/V2): aria-current="page" on the link
   // matching the current hash — both the CSS hook for the fill and a real accessibility improvement (the topnav
@@ -269,6 +272,7 @@ export async function boot() {
   // The demo's display style (thousands separators, whole units from 1,000, years on a range that crosses one): data.js.
   setDemoDisplay(loaded.config?.demo === true);
   const data = withLiveData(loaded);
+  installJumpSearch(data);
   if (shouldBoot({ demo: Boolean(data.config?.demo) })) await runBoot(document.body);
   renderChrome(data);
   renderRoute(data, currentRoute());

@@ -1931,3 +1931,76 @@ main#app.print-summary { max-width: 900px; margin: 0 auto; }
   table.grid th, table.grid td { border-bottom: 0.25pt solid #999 !important; padding: 0.4mm 1.5mm !important; background: none !important; line-height: 1.2; }
   .print-total { font-size: 10pt; }
 }
+
+/* --- Navigation and interaction polish (SPEC.md §5.14, 2026-12-04) --------------------------------------------------
+   Jump search: a dialog over the page with one combobox. It fades and drops 6px into place, opacity and transform only
+   (§5.9), and simply appears under reduced motion. */
+.search-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; margin-left: auto; padding: 0 var(--space-3); background: transparent; color: var(--text-muted); border: 1px solid var(--line); border-radius: 2px; font: 12px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.search-button:hover { color: var(--cyan); border-color: var(--cyan-dim); }
+.search-button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.search-icon { position: relative; width: 11px; height: 11px; border: 1.5px solid currentColor; border-radius: 50%; }
+.search-icon::after { content: ''; position: absolute; right: -5px; bottom: -4px; width: 6px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
+.search-kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 2px; font: 11px/1.2 var(--font-mono); color: var(--text-muted); }
+@media (max-width: 599.98px) { .search-word, .search-kbd { display: none; } }
+
+.jump-search { position: fixed; inset: 0; z-index: 1100; }
+.jump-search[hidden] { display: none; }
+.jump-backdrop { position: absolute; inset: 0; background: rgba(5, 8, 12, 0.78); opacity: 0; transition: opacity 120ms ease-out; }
+.jump-box { position: relative; margin: 10vh auto 0 auto; width: min(560px, calc(100vw - 32px)); max-height: 76vh; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--cyan-dim); border-radius: 2px; box-shadow: 0 0 0 1px var(--cyan-glow); opacity: 0; transform: translateY(-6px); transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.jump-search.is-open .jump-backdrop, .jump-search.is-open .jump-box { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .jump-backdrop, .jump-box { transition: none; opacity: 1; transform: none; }
+}
+body.reduced-motion .jump-backdrop, body.reduced-motion .jump-box { transition: none; opacity: 1; transform: none; }
+.jump-field { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-bottom: 1px solid var(--line); }
+.jump-glyph { font: 600 15px/1 var(--font-mono); color: var(--cyan); }
+.jump-input { flex: 1; min-height: 48px; background: transparent; border: 0; color: var(--white); font: 17px/1.3 var(--font-mono); outline: none; }
+.jump-input::placeholder { color: var(--text-muted); }
+.jump-list { list-style: none; margin: 0; padding: var(--space-1) 0; overflow-y: auto; }
+.jump-opt { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--space-3); min-height: 44px; padding: 10px var(--space-3); cursor: pointer; border-left: 2px solid transparent; }
+.jump-opt.is-active { background: rgba(42, 208, 255, 0.08); border-left-color: var(--cyan); }
+.jump-label { font: 600 15px/1.3 var(--font-mono); letter-spacing: 0.02em; color: var(--white); white-space: nowrap; }
+.jump-hint { font-size: 14px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump-kind { font: 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.jump-opt.is-position .jump-kind { color: var(--cyan); }
+.jump-empty { margin: var(--space-2) var(--space-3); }
+.jump-empty:empty { display: none; }
+.jump-help { margin: 0; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); font: 11px/1.4 var(--font-mono); }
+@media (hover: none) { .jump-help { display: none; } }
+
+/* Sortable holdings: from 900px the header cells are buttons; below it the header row is hidden and a select stands in. */
+.hold-sort-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.hold-sort-btn:hover, .hold-sort-btn.is-on { color: var(--cyan); }
+.hold-sort-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hold-sort-arrow { min-width: 1ch; }
+.hold-sort-phone { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); margin: 0 0 var(--space-2) 0; font: 12px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.hold-sort-select { min-height: 44px; padding: 0 var(--space-2); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 2px; font: 14px/1 var(--font-mono); text-transform: none; letter-spacing: 0; }
+.hold-sort-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (min-width: 900px) { .hold-sort-phone { display: none; } }
+
+/* Compare on the main chart: up to two held stocks as dashed lines, each its own dash and shade. */
+.chart-compare { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2) 0; }
+.chart-compare-h { flex-basis: 100%; font: 11px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.chart-chip { min-height: 44px; min-width: 44px; padding: 0 var(--space-3); background: transparent; color: var(--text-muted); border: 1px dashed var(--line); border-radius: 22px; font: 12px/1 var(--font-mono); letter-spacing: 0.04em; cursor: pointer; }
+.chart-chip.is-on { color: var(--white); border-color: var(--white); border-style: solid; }
+.chart-chip.is-on.is-d { border-color: var(--cyan-dim); color: var(--cyan-dim); }
+.chart-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.chart-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.chart-line.is-c { stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.chart-line.is-d { stroke: var(--cyan-dim); stroke-width: 1.5; stroke-dasharray: 8 4; }
+.chart-dot.is-c { background: var(--white); }
+.chart-dot.is-d { background: var(--cyan-dim); }
+.chart-swatch.is-c { border-top: 2px dotted var(--white); }
+.chart-swatch.is-d { border-top: 2px dashed var(--cyan-dim); }
+
+/* Click-through: the treemap readout's dossier link. */
+.tm-open { margin-left: var(--space-2); color: var(--cyan); white-space: nowrap; }
+.tm-open:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hbar-label a { color: inherit; }
+
+@media print {
+  .search-button, .jump-search, .hold-sort-phone, .chart-compare { display: none !important; }
+}
+/* The search field draws its own focus state (the dialog is open only while it has focus): no inner ring. */
+.jump-field .jump-input:focus, .jump-field .jump-input:focus-visible { outline: none; box-shadow: none; }
+.jump-field:focus-within { border-bottom-color: var(--cyan); }
