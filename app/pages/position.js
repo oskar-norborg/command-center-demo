@@ -277,14 +277,14 @@ export function renderPosition(container, { state, scan, findings, lastClose, se
     ...(chart ? [[chart, 'main']] : []),
     [tile, 'main'],
     [sizerPanel({ entry: position, price: view.kind === 'price' ? view.price : null, state, scan, heldUnits: position.units, account: position.account }), 'main'],
-    [el('section', { class: 'panel' }, [text('h2', 'Thesis'), el('div', { html: position.sections?.thesis ?? '' })]), 'main'],
-    [el('section', { class: 'panel' }, [
+    [el('section', { class: 'panel', attrs: { 'data-section': 'thesis' } }, [text('h2', 'Thesis'), el('div', { html: position.sections?.thesis ?? '' })]), 'main'],
+    [el('section', { class: 'panel', attrs: { 'data-section': 'what_would_break_it' } }, [
       text('h2', 'What would break it'),
       el('div', { html: position.sections?.what_would_break_it ?? '' }),
     ]), 'main'],
     [metricsPanel(position.metrics), 'main'],
     [findingsPanel(ticker, findings, scan), 'rail'],
-    [el('section', { class: 'panel' }, [text('h2', 'Notes'), el('div', { html: position.sections?.notes ?? '' })]), 'main'],
+    [el('section', { class: 'panel', attrs: { 'data-section': 'notes' } }, [text('h2', 'Notes'), el('div', { html: position.sections?.notes ?? '' })]), 'main'],
     [journalPanel(state, ticker), 'rail'],
     [reportsPanel, 'rail'],
     [footer, 'full'],

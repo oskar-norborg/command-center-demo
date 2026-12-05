@@ -262,6 +262,24 @@ export function withLiveData(data) {
   return { ...data, scan: withLiveState(data.scan, data.state, data.prevClose), lastClose: withLiveState(data.lastClose, data.state, data.prevClose) };
 }
 
+/**
+ * Site editing (SPEC.md §5.15), private build only: the module is not imported at all in a demo build (which does not
+ * carry it), and it adds nothing until the Pages Function says it is configured. Fire and forget: it never delays the
+ * page, and any failure just means no edit buttons.
+ */
+let siteEdit = null;
+export const siteEditReady = { promise: Promise.resolve(null) };
+function startEditing(data) {
+  siteEditReady.promise = import('./site-edit/index.js')
+    .then((mod) => mod.startSiteEdit(data))
+    .then((controller) => {
+      siteEdit = controller;
+      if (controller) controller.decorate(app, chrome, currentRoute());
+      return controller;
+    })
+    .catch(() => null);
+}
+
 export async function boot() {
   removeServiceWorkers();
   app.appendChild(text('p', 'Loading…', { class: 'muted' }));
@@ -277,9 +295,15 @@ export async function boot() {
   renderChrome(data);
   renderRoute(data, currentRoute());
   renderBottomNav(data);
+  if (!data.config?.demo) startEditing(data);
 
   // The age is counted to the moment of the view, so a page left open, or a tab brought back to the front, is redrawn.
-  onRouteChange((route) => { renderChrome(data); scrollToTop(); renderRoute(data, route); renderBottomNav(data); });
+  // An edit form with unsaved text holds the route change and asks first (site editing, SPEC.md §5.15).
+  onRouteChange((route) => {
+    if (siteEdit?.holdNavigation()) return;
+    renderChrome(data); scrollToTop(); renderRoute(data, route); renderBottomNav(data);
+    siteEdit?.decorate(app, chrome, route);
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderChrome(data); });
   return data;
 }

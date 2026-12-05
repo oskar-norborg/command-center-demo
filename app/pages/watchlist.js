@@ -28,7 +28,7 @@ function buyLevelCell(ticker, entry, levels) {
 
 export function renderWatchlist(container, { state, scan, lastClose }) {
   clear(container);
-  container.appendChild(text('h1', 'Watchlist'));
+  container.appendChild(text('h1', 'Watchlist', { attrs: { 'data-page': 'watchlist' } }));
   const entries = Object.entries(state?.watchlist ?? {}).sort(
     (a, b) => (a[1].priority ?? Infinity) - (b[1].priority ?? Infinity)
   );
@@ -102,15 +102,15 @@ export function renderWatchlistDossier(container, { state, scan, lastClose, seri
     [levels, 'main'],
     [sizerPanel({ entry, price: view.kind === 'price' ? view.price : null, state, scan, account: entry.target_account }), 'main'],
     [info, 'rail'],
-    [el('section', { class: 'panel' }, [
+    [el('section', { class: 'panel', attrs: { 'data-section': 'why_watching' } }, [
       text('h2', "Why I'm watching"),
       el('div', { html: entry.sections?.why_watching ?? '' }),
     ]), 'main'],
-    [el('section', { class: 'panel' }, [
+    [el('section', { class: 'panel', attrs: { 'data-section': 'what_would_make_me_buy' } }, [
       text('h2', 'What would make me buy'),
       el('div', { html: entry.sections?.what_would_make_me_buy ?? '' }),
     ]), 'main'],
-    [el('section', { class: 'panel' }, [text('h2', 'Notes'), el('div', { html: entry.sections?.notes ?? '' })]), 'rail'],
+    [el('section', { class: 'panel', attrs: { 'data-section': 'notes' } }, [text('h2', 'Notes'), el('div', { html: entry.sections?.notes ?? '' })]), 'rail'],
   ];
   if (!hasScan(scan)) items.push([text('p', 'Funding gate status needs a scan run.', { class: 'muted' }), 'full']);
   const chart = visualsOn(config) ? priceChartPanel({ ticker, levels: entry.levels, currency: entry.currency, series }) : null;
