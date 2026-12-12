@@ -1,8 +1,19 @@
 {
   "from": "2025-12-01",
-  "to": "2026-12-10",
-  "closes": 259,
+  "to": "2026-12-11",
+  "closes": 260,
   "breaches": [
+    {
+      "ticker": "JPM",
+      "level_id": "inv",
+      "level_type": "invalidation",
+      "level_price": 303,
+      "close": 302.9,
+      "session": "2026-12-11",
+      "level_since": "2026-10-01",
+      "response": null,
+      "closes_since": 0
+    },
     {
       "ticker": "GOOGL",
       "level_id": "inv",
@@ -12,7 +23,7 @@
       "session": "2026-12-02",
       "level_since": "2026-10-01",
       "response": null,
-      "closes_since": 6
+      "closes_since": 7
     },
     {
       "ticker": "NVDA",
@@ -23,7 +34,7 @@
       "session": "2026-11-24",
       "level_since": "2026-10-01",
       "response": null,
-      "closes_since": 11
+      "closes_since": 12
     },
     {
       "ticker": "GOOGL",
@@ -34,7 +45,7 @@
       "session": "2026-11-13",
       "level_since": "2026-10-01",
       "response": null,
-      "closes_since": 18
+      "closes_since": 19
     },
     {
       "ticker": "NVDA",
@@ -45,7 +56,7 @@
       "session": "2026-11-05",
       "level_since": "2026-10-01",
       "response": null,
-      "closes_since": 24
+      "closes_since": 25
     },
     {
       "ticker": "GOOGL",
@@ -56,11 +67,11 @@
       "session": "2026-10-29",
       "level_since": "2026-10-01",
       "response": null,
-      "closes_since": 29
+      "closes_since": 30
     }
   ],
   "level_rule": "quarter-start",
   "level_from": "2026-10-01",
   "before_level": 19,
-  "level_closes": 50
+  "level_closes": 51
 }

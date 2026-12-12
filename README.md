@@ -7,7 +7,7 @@ the price levels that would make me act, and what changed since the last market 
 companies and funds, and every price is a real daily close. The position sizes, average costs, cash, trades and
 levels are made up. The real one runs on my own portfolio and stays private.
 
-**[Open the live demo](https://oskar-norborg.github.io/command-center-demo/)** · last published with the closes of 10 Dec 2026
+**[Open the live demo](https://oskar-norborg.github.io/command-center-demo/)** · last published with the closes of 11 Dec 2026
 
 ![A walkthrough: the command view with its written summary, the total return against VOO with the trades marked, return by holding, risk figures, the drawdown, dividend income and the allocation treemap, then a position page, the watchlist, the journal and How it works](screenshots/walkthrough.gif)
 

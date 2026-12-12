@@ -7768,5 +7768,35 @@
         "pnl_pct": 1.82
       }
     }
+  },
+  {
+    "session": "2026-12-11",
+    "run_id": "2026-12-11-close",
+    "type": "close",
+    "source": "published",
+    "status": "ok",
+    "total_nok": 11885185.6,
+    "stocks_nok": 4029149.8,
+    "funds_nok": 7232334.9,
+    "cash_nok": 623700.9,
+    "oldest_fund_nav_date": "2026-12-11",
+    "approximate": false,
+    "pnl": {
+      "stocks": {
+        "cost_nok": 4123918,
+        "pnl_nok": -94768.2,
+        "pnl_pct": -2.3
+      },
+      "funds": {
+        "cost_nok": 6923654,
+        "pnl_nok": 308680.9,
+        "pnl_pct": 4.46
+      },
+      "holdings": {
+        "cost_nok": 11047572,
+        "pnl_nok": 213912.7,
+        "pnl_pct": 1.94
+      }
+    }
   }
 ]
