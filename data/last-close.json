@@ -746,13 +746,6 @@
   ],
   "earnings": [
     {
-      "ticker": "JPM",
-      "date": "2027-01-14",
-      "source": "fmp",
-      "confidence": "estimated",
-      "days_away": 31
-    },
-    {
       "ticker": "XOM",
       "date": "2027-01-29",
       "source": "fmp",
@@ -808,8 +801,15 @@
   },
   "briefing": {
     "mode": "template",
-    "text": "CLOSE SCAN 2026-12-14 · status OK · 9/9 quotes confirmed · book in USD\nBOOK 11,754,380 USD (funds as of 14 Dec) · stocks+cash day change −62,271 USD (−1.3%)\nTRIGGERS\n • COST 1036.56 is 4.7% above trim 990 (confirmed close, 14 Dec). Condition to check: A daily close at or above the trim level. Action to consider: Trim a fifth\n • GOOGL 266.59 is 10.5% below invalidation 298 (confirmed close, 14 Dec). Condition to check: A daily close below the invalidation level. Action to consider: Re-underwrite\n • JPM 294.09 is 2.9% below invalidation 303 (confirmed close, 14 Dec). Condition to check: A daily close below the invalidation level. Action to consider: Re-underwrite\n • NVDA 123.62 is 36.9% below invalidation 196 (confirmed close, 14 Dec). Condition to check: A daily close below the invalidation level. Action to consider: Re-underwrite\n • XOM 151.23 is 3.1% below buy 156 (confirmed close, 14 Dec). Condition to check: A daily close at or below the buy level. Action to consider: First position: about 2% of the book\nEARNINGS ≤ 14 d: none\nNEWS: none\nHOUSEKEEPING: all clear",
+    "text": "CLOSE SCAN 2026-12-14 · status OK · 9/9 quotes confirmed · book in USD\nBOOK 11,754,380 USD (funds as of 14 Dec) · stocks+cash day change −62,271 USD (−1.3%)\nTRIGGERS\n • COST 1036.56 is 4.7% above trim 990 (confirmed close, 14 Dec). Condition to check: A daily close at or above the trim level. Action to consider: Trim a fifth\n • GOOGL 266.59 is 10.5% below invalidation 298 (confirmed close, 14 Dec). Condition to check: A daily close below the invalidation level. Action to consider: Re-underwrite\n • JPM 294.09 is 2.9% below invalidation 303 (confirmed close, 14 Dec). Condition to check: A daily close below the invalidation level. Action to consider: Re-underwrite\n • NVDA 123.62 is 36.9% below invalidation 196 (confirmed close, 14 Dec). Condition to check: A daily close below the invalidation level. Action to consider: Re-underwrite\n • XOM 151.23 is 3.1% below buy 156 (confirmed close, 14 Dec). Condition to check: A daily close at or below the buy level. Action to consider: First position: about 2% of the book\nEARNINGS ≤ 14 d: none\nNEWS: none\nHOUSEKEEPING: JPM earnings date needed",
     "generated_by": "template"
   },
-  "housekeeping": []
+  "housekeeping": [
+    {
+      "kind": "earnings-date-needed",
+      "ticker": "JPM",
+      "severity": "info",
+      "reason": "no-date"
+    }
+  ]
 }
