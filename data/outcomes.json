@@ -39,13 +39,13 @@
       }
     ],
     "now": {
-      "date": "2026-12-14",
-      "price": 294.09,
+      "date": "2026-12-15",
+      "price": 290.41,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-14",
+      "session_date": "2026-12-15",
       "basis": null,
-      "change_pct": -2.8,
+      "change_pct": -4.1,
       "approx": false
     }
   },
@@ -84,13 +84,13 @@
       }
     ],
     "now": {
-      "date": "2026-12-14",
-      "price": 253.28,
+      "date": "2026-12-15",
+      "price": 250.87,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-14",
+      "session_date": "2026-12-15",
       "basis": null,
-      "change_pct": 20.4,
+      "change_pct": 19.3,
       "approx": false
     }
   },
@@ -129,13 +129,13 @@
       }
     ],
     "now": {
-      "date": "2026-12-14",
-      "price": 123.62,
+      "date": "2026-12-15",
+      "price": 119.22,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-14",
+      "session_date": "2026-12-15",
       "basis": null,
-      "change_pct": -34.4,
+      "change_pct": -36.8,
       "approx": false
     }
   },
@@ -174,13 +174,13 @@
       }
     ],
     "now": {
-      "date": "2026-12-14",
-      "price": 266.59,
+      "date": "2026-12-15",
+      "price": 262.57,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-14",
+      "session_date": "2026-12-15",
       "basis": null,
-      "change_pct": -14.3,
+      "change_pct": -15.5,
       "approx": false
     }
   }
