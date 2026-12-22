@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-19T07:00:57.810Z",
+  "generated_at": "2026-12-22T02:50:11.289Z",
   "state_commit": "demo",
   "portfolio": {
     "schema_version": 1,
@@ -209,36 +209,36 @@
   },
   "marks": {
     "schema_version": 1,
-    "confirmed_current_on": "2026-12-18",
+    "confirmed_current_on": "2026-12-21",
     "cash": {
       "ASK": {
         "nok": 152400.5,
-        "as_of": "2026-12-18"
+        "as_of": "2026-12-21"
       },
       "AF": {
         "nok": 471300.4,
-        "as_of": "2026-12-18"
+        "as_of": "2026-12-21"
       }
     },
     "navs": {
       "voo": {
-        "nav": 670.7,
-        "as_of": "2026-12-18",
+        "nav": 672.5,
+        "as_of": "2026-12-21",
         "status": "manual"
       },
       "qqq": {
-        "nav": 677.9,
-        "as_of": "2026-12-18",
+        "nav": 677.99,
+        "as_of": "2026-12-21",
         "status": "manual"
       },
       "schd": {
         "nav": 34.19,
-        "as_of": "2026-12-18",
+        "as_of": "2026-12-21",
         "status": "manual"
       },
       "bnd": {
-        "nav": 70.87,
-        "as_of": "2026-12-18",
+        "nav": 70.72,
+        "as_of": "2026-12-21",
         "status": "manual"
       }
     }
