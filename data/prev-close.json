@@ -1,23 +1,23 @@
 {
   "source": "published",
   "run": {
-    "id": "2026-12-21-close",
+    "id": "2026-12-22-close",
     "type": "close",
-    "started_utc": "2026-12-21T21:41:52Z",
-    "finished_utc": "2026-12-21T21:41:56Z",
+    "started_utc": "2026-12-22T21:41:55Z",
+    "finished_utc": "2026-12-22T21:41:59Z",
     "status": "ok",
     "status_reasons": [],
     "state_commit": "demo",
     "sessions": {
       "NYSE": {
-        "date": "2026-12-21",
+        "date": "2026-12-22",
         "state": "open",
-        "close_utc": "2026-12-21T21:00:00Z"
+        "close_utc": "2026-12-22T21:00:00Z"
       },
       "OSE": {
-        "date": "2026-12-21",
+        "date": "2026-12-22",
         "state": "open",
-        "close_utc": "2026-12-21T15:20:00Z"
+        "close_utc": "2026-12-22T15:20:00Z"
       }
     },
     "llm": {
@@ -27,62 +27,62 @@
     }
   },
   "book": {
-    "total_nok": 12264639.6,
-    "stocks_nok": 4197506.4,
-    "funds_nok": 7443432.3,
+    "total_nok": 12224542.4,
+    "stocks_nok": 4186926.2,
+    "funds_nok": 7413915.3,
     "cash_nok": 623700.9,
-    "oldest_fund_nav_date": "2026-12-21",
+    "oldest_fund_nav_date": "2026-12-22",
     "approximate": false,
-    "day_change_nok": 41548.4,
-    "day_change_pct": 0.87,
+    "day_change_nok": -10580.2,
+    "day_change_pct": -0.22,
     "day_change_scope": "stocks-only",
     "day_change_reason": null,
     "day_change_excluded": [],
     "day_change_approximate": false,
     "unconfirmed_prices": [],
     "allocation": {
-      "funds": 60.69,
-      "stocks": 34.22,
-      "cash": 5.09
+      "funds": 60.65,
+      "stocks": 34.25,
+      "cash": 5.1
     },
     "by_account": {
-      "ASK": 3837545.5,
-      "AF": 8427094.1
+      "ASK": 3836452.5,
+      "AF": 8388089.9
     },
-    "tech_pct": 30.2,
+    "tech_pct": 29.87,
     "tech_cap_pct": 45,
     "pnl": {
       "stocks": {
         "cost_nok": 4123918,
-        "pnl_nok": 73588.4,
-        "pnl_pct": 1.78
+        "pnl_nok": 63008.2,
+        "pnl_pct": 1.53
       },
       "funds": {
         "cost_nok": 6923654,
-        "pnl_nok": 519778.3,
-        "pnl_pct": 7.51
+        "pnl_nok": 490261.3,
+        "pnl_pct": 7.08
       },
       "holdings": {
         "cost_nok": 11047572,
-        "pnl_nok": 593366.7,
-        "pnl_pct": 5.37
+        "pnl_nok": 553269.5,
+        "pnl_pct": 5.01
       }
     }
   },
   "positions": {
     "AAPL": {
-      "value_nok": 848184.8,
+      "value_nok": 847019.2,
       "cost_nok": 702088,
-      "pnl_nok": 146096.8,
-      "pnl_pct": 20.81,
-      "day_change_nok": 10540,
-      "pct_of_book": 6.92,
-      "pct_basis_date": "2026-12-21",
+      "pnl_nok": 144931.2,
+      "pnl_pct": 20.64,
+      "day_change_nok": -1165.6,
+      "pct_of_book": 6.93,
+      "pct_basis_date": "2026-12-22",
       "pct_approximate": false,
       "priced": {
         "source": "quote",
-        "price": 342.01,
-        "as_of": "2026-12-21"
+        "price": 341.54,
+        "as_of": "2026-12-22"
       },
       "cap_pct": 9,
       "cap_state": "clear",
@@ -90,65 +90,65 @@
         {
           "id": "trim",
           "state": "clear",
-          "distance_pct": 6.1,
+          "distance_pct": 6.3,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": -5.8
+          "price_vs_level_pct": -5.9
         },
         {
           "id": "inv",
           "state": "clear",
-          "distance_pct": -14.9,
+          "distance_pct": -14.8,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": 17.5
+          "price_vs_level_pct": 17.4
         }
       ]
     },
     "AMZN": {
-      "value_nok": 781898,
+      "value_nok": 791207,
       "cost_nok": 678310,
-      "pnl_nok": 103588,
-      "pnl_pct": 15.27,
-      "day_change_nok": 15196,
-      "pct_of_book": 6.38,
-      "pct_basis_date": "2026-12-21",
+      "pnl_nok": 112897,
+      "pnl_pct": 16.64,
+      "day_change_nok": 9309,
+      "pct_of_book": 6.47,
+      "pct_basis_date": "2026-12-22",
       "pct_approximate": false,
       "priced": {
         "source": "quote",
-        "price": 269.62,
-        "as_of": "2026-12-21"
+        "price": 272.83,
+        "as_of": "2026-12-22"
       },
       "cap_pct": 8,
       "cap_state": "clear",
       "levels": [
         {
           "id": "trim",
-          "state": "clear",
-          "distance_pct": 3.1,
+          "state": "near",
+          "distance_pct": 1.9,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": -3
+          "price_vs_level_pct": -1.9
         },
         {
           "id": "inv",
           "state": "clear",
-          "distance_pct": -19.1,
+          "distance_pct": -20.1,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": 23.7
+          "price_vs_level_pct": 25.2
         }
       ]
     },
     "COST": {
-      "value_nok": 577113.6,
+      "value_nok": 586712,
       "cost_nok": 510720,
-      "pnl_nok": 66393.6,
-      "pnl_pct": 13,
-      "day_change_nok": -5857.6,
-      "pct_of_book": 4.71,
-      "pct_basis_date": "2026-12-21",
+      "pnl_nok": 75992,
+      "pnl_pct": 14.88,
+      "day_change_nok": 9598.4,
+      "pct_of_book": 4.8,
+      "pct_basis_date": "2026-12-22",
       "pct_approximate": false,
       "priced": {
         "source": "quote",
-        "price": 1030.56,
-        "as_of": "2026-12-21"
+        "price": 1047.7,
+        "as_of": "2026-12-22"
       },
       "cap_pct": 7,
       "cap_state": "clear",
@@ -156,32 +156,32 @@
         {
           "id": "trim",
           "state": "hit",
-          "distance_pct": -3.9,
-          "hit_streak_sessions": 37,
-          "price_vs_level_pct": 4.1
+          "distance_pct": -5.5,
+          "hit_streak_sessions": 38,
+          "price_vs_level_pct": 5.8
         },
         {
           "id": "inv",
           "state": "clear",
-          "distance_pct": -18.5,
+          "distance_pct": -19.8,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": 22.7
+          "price_vs_level_pct": 24.7
         }
       ]
     },
     "GOOGL": {
-      "value_nok": 638352,
+      "value_nok": 637824,
       "cost_nok": 692780,
-      "pnl_nok": -54428,
-      "pnl_pct": -7.86,
-      "day_change_nok": 16874,
-      "pct_of_book": 5.2,
-      "pct_basis_date": "2026-12-21",
+      "pnl_nok": -54956,
+      "pnl_pct": -7.93,
+      "day_change_nok": -528,
+      "pct_of_book": 5.22,
+      "pct_basis_date": "2026-12-22",
       "pct_approximate": false,
       "priced": {
         "source": "quote",
-        "price": 290.16,
-        "as_of": "2026-12-21"
+        "price": 289.92,
+        "as_of": "2026-12-22"
       },
       "cap_pct": 7,
       "cap_state": "clear",
@@ -189,32 +189,32 @@
         {
           "id": "trim",
           "state": "clear",
-          "distance_pct": 33,
+          "distance_pct": 33.1,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": -24.8
+          "price_vs_level_pct": -24.9
         },
         {
           "id": "inv",
           "state": "hit",
-          "distance_pct": 2.7,
-          "hit_streak_sessions": 14,
-          "price_vs_level_pct": -2.6
+          "distance_pct": 2.8,
+          "hit_streak_sessions": 15,
+          "price_vs_level_pct": -2.7
         }
       ]
     },
     "JPM": {
-      "value_nok": 673046,
+      "value_nok": 676500,
       "cost_nok": 665940,
-      "pnl_nok": 7106,
-      "pnl_pct": 1.07,
-      "day_change_nok": 3740,
-      "pct_of_book": 5.49,
-      "pct_basis_date": "2026-12-21",
+      "pnl_nok": 10560,
+      "pnl_pct": 1.59,
+      "day_change_nok": 3454,
+      "pct_of_book": 5.53,
+      "pct_basis_date": "2026-12-22",
       "pct_approximate": false,
       "priced": {
         "source": "quote",
-        "price": 305.93,
-        "as_of": "2026-12-21"
+        "price": 307.5,
+        "as_of": "2026-12-22"
       },
       "cap_pct": 8,
       "cap_state": "clear",
@@ -222,32 +222,32 @@
         {
           "id": "trim",
           "state": "clear",
-          "distance_pct": 18.7,
+          "distance_pct": 18,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": -15.7
+          "price_vs_level_pct": -15.3
         },
         {
           "id": "inv",
           "state": "near",
-          "distance_pct": -1,
+          "distance_pct": -1.5,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": 1
+          "price_vs_level_pct": 1.5
         }
       ]
     },
     "NVDA": {
-      "value_nok": 678912,
+      "value_nok": 647664,
       "cost_nok": 874080,
-      "pnl_nok": -195168,
-      "pnl_pct": -22.33,
-      "day_change_nok": 1056,
-      "pct_of_book": 5.54,
-      "pct_basis_date": "2026-12-21",
+      "pnl_nok": -226416,
+      "pnl_pct": -25.9,
+      "day_change_nok": -31248,
+      "pct_of_book": 5.3,
+      "pct_basis_date": "2026-12-22",
       "pct_approximate": false,
       "priced": {
         "source": "quote",
-        "price": 141.44,
-        "as_of": "2026-12-21"
+        "price": 134.93,
+        "as_of": "2026-12-22"
       },
       "cap_pct": 8,
       "cap_state": "clear",
@@ -255,16 +255,16 @@
         {
           "id": "trim",
           "state": "clear",
-          "distance_pct": 92.3,
+          "distance_pct": 101.6,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": -48
+          "price_vs_level_pct": -50.4
         },
         {
           "id": "inv",
           "state": "hit",
-          "distance_pct": 38.6,
-          "hit_streak_sessions": 19,
-          "price_vs_level_pct": -27.8
+          "distance_pct": 45.3,
+          "hit_streak_sessions": 20,
+          "price_vs_level_pct": -31.2
         }
       ]
     }
@@ -275,9 +275,9 @@
         {
           "id": "buy",
           "state": "clear",
-          "distance_pct": -18.8,
+          "distance_pct": -19.5,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": 23.1
+          "price_vs_level_pct": 24.2
         }
       ]
     },
@@ -286,9 +286,9 @@
         {
           "id": "buy",
           "state": "clear",
-          "distance_pct": -20.3,
+          "distance_pct": -20.7,
           "hit_streak_sessions": 0,
-          "price_vs_level_pct": 25.4
+          "price_vs_level_pct": 26
         }
       ]
     },
@@ -296,10 +296,10 @@
       "levels": [
         {
           "id": "buy",
-          "state": "hit",
-          "distance_pct": 0.1,
-          "hit_streak_sessions": 7,
-          "price_vs_level_pct": -0.1
+          "state": "near",
+          "distance_pct": -1.7,
+          "hit_streak_sessions": 0,
+          "price_vs_level_pct": 1.7
         }
       ]
     }
@@ -311,12 +311,12 @@
       "ticker": "COST",
       "level_id": "trim",
       "level_type": "trim",
-      "price": 1030.56,
+      "price": 1047.7,
       "price_label": "confirmed close",
-      "price_date": "2026-12-21",
+      "price_date": "2026-12-22",
       "level_price": 990,
-      "distance_pct": 4.1,
-      "title": "COST 1030.56 is 4.1% above trim 990",
+      "distance_pct": 5.8,
+      "title": "COST 1047.70 is 5.8% above trim 990",
       "action": "Trim a fifth",
       "condition": "A daily close at or above the trim level.",
       "decision_needed": null,
@@ -329,12 +329,12 @@
       "ticker": "GOOGL",
       "level_id": "inv",
       "level_type": "invalidation",
-      "price": 290.16,
+      "price": 289.92,
       "price_label": "confirmed close",
-      "price_date": "2026-12-21",
+      "price_date": "2026-12-22",
       "level_price": 298,
-      "distance_pct": -2.6,
-      "title": "GOOGL 290.16 is 2.6% below invalidation 298",
+      "distance_pct": -2.7,
+      "title": "GOOGL 289.92 is 2.7% below invalidation 298",
       "action": "Re-underwrite",
       "condition": "A daily close below the invalidation level.",
       "decision_needed": null,
@@ -347,14 +347,32 @@
       "ticker": "NVDA",
       "level_id": "inv",
       "level_type": "invalidation",
-      "price": 141.44,
+      "price": 134.93,
       "price_label": "confirmed close",
-      "price_date": "2026-12-21",
+      "price_date": "2026-12-22",
       "level_price": 196,
-      "distance_pct": -27.8,
-      "title": "NVDA 141.44 is 27.8% below invalidation 196",
+      "distance_pct": -31.2,
+      "title": "NVDA 134.93 is 31.2% below invalidation 196",
       "action": "Re-underwrite",
       "condition": "A daily close below the invalidation level.",
+      "decision_needed": null,
+      "informational": false,
+      "conditional": true
+    },
+    {
+      "severity": "medium",
+      "kind": "near",
+      "ticker": "AMZN",
+      "level_id": "trim",
+      "level_type": "trim",
+      "price": 272.83,
+      "price_label": "confirmed close",
+      "price_date": "2026-12-22",
+      "level_price": 278,
+      "distance_pct": -1.9,
+      "title": "AMZN 272.83 is 1.9% below trim 278",
+      "action": "Trim a fifth",
+      "condition": "A daily close at or above the trim level.",
       "decision_needed": null,
       "informational": false,
       "conditional": true
@@ -365,12 +383,12 @@
       "ticker": "JPM",
       "level_id": "inv",
       "level_type": "invalidation",
-      "price": 305.93,
+      "price": 307.5,
       "price_label": "confirmed close",
-      "price_date": "2026-12-21",
+      "price_date": "2026-12-22",
       "level_price": 303,
-      "distance_pct": 1,
-      "title": "JPM 305.93 is 1.0% above invalidation 303",
+      "distance_pct": 1.5,
+      "title": "JPM 307.50 is 1.5% above invalidation 303",
       "action": "Re-underwrite",
       "condition": "A daily close below the invalidation level.",
       "decision_needed": null,
@@ -379,16 +397,16 @@
     },
     {
       "severity": "medium",
-      "kind": "hit",
+      "kind": "near",
       "ticker": "XOM",
       "level_id": "buy",
       "level_type": "buy",
-      "price": 155.9,
+      "price": 158.67,
       "price_label": "confirmed close",
-      "price_date": "2026-12-21",
+      "price_date": "2026-12-22",
       "level_price": 156,
-      "distance_pct": -0.1,
-      "title": "XOM 155.90 is 0.1% below buy 156",
+      "distance_pct": 1.7,
+      "title": "XOM 158.67 is 1.7% above buy 156",
       "action": "First position: about 2% of the book",
       "condition": "A daily close at or below the buy level.",
       "decision_needed": null,
@@ -398,67 +416,67 @@
   ],
   "quotes": {
     "AAPL": {
-      "price": 342.01,
+      "price": 341.54,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": 1.26
+      "session_date": "2026-12-22",
+      "change_pct": -0.14
     },
     "AMZN": {
-      "price": 269.62,
+      "price": 272.83,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": 1.98
+      "session_date": "2026-12-22",
+      "change_pct": 1.19
     },
     "COST": {
-      "price": 1030.56,
+      "price": 1047.7,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": -1
+      "session_date": "2026-12-22",
+      "change_pct": 1.66
     },
     "GOOGL": {
-      "price": 290.16,
+      "price": 289.92,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": 2.72
+      "session_date": "2026-12-22",
+      "change_pct": -0.08
     },
     "JPM": {
-      "price": 305.93,
+      "price": 307.5,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": 0.56
+      "session_date": "2026-12-22",
+      "change_pct": 0.51
     },
     "NVDA": {
-      "price": 141.44,
+      "price": 134.93,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": 0.16
+      "session_date": "2026-12-22",
+      "change_pct": -4.6
     },
     "HD": {
-      "price": 327.56,
+      "price": 330.44,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": -1.4
+      "session_date": "2026-12-22",
+      "change_pct": 0.88
     },
     "PG": {
-      "price": 173.06,
+      "price": 173.94,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": -0.7
+      "session_date": "2026-12-22",
+      "change_pct": 0.51
     },
     "XOM": {
-      "price": 155.9,
+      "price": 158.67,
       "currency": "USD",
       "label": "confirmed close",
-      "session_date": "2026-12-21",
-      "change_pct": 1.03
+      "session_date": "2026-12-22",
+      "change_pct": 1.78
     }
   }
 }
